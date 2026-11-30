@@ -1,0 +1,218 @@
+# Reusable deploy of a Node.js web app to an AWS Lambda Web Function, with no stored AWS keys:
+# GitHub's OIDC token is exchanged for a short-lived role session (see infra/github-deploy-role.yml).
+#
+# Use it from another repository:
+#   jobs:
+#     deploy:
+#       uses: pestack26-dev/agents-dashboard/.github/workflows/reusable-lambda-web-deploy.yml@main
+#       with:
+#         function-name: my-app
+#         region: us-east-2
+#         package-command: npm run package:aws
+#         code-dir: .aws-build
+#       secrets:
+#         role-arn: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+name: Reusable Lambda Web Function deploy
+
+on:
+  workflow_call:
+    inputs:
+      function-name:
+        description: Lambda Web Function name.
+        type: string
+        required: true
+      region:
+        description: AWS Region of the Web Function.
+        type: string
+        required: true
+      environment:
+        description: GitHub environment (add required reviewers there to gate deploys). Must match the role's trust.
+        type: string
+        default: production
+      node-version:
+        type: string
+        default: '22'
+      working-directory:
+        type: string
+        default: '.'
+      install:
+        type: string
+        default: npm ci
+      package-command:
+        description: Builds the deployable directory.
+        type: string
+        default: npm run package:aws
+      code-dir:
+        description: Directory the package command writes, deployed as the new revision.
+        type: string
+        default: .aws-build
+      extra-deploy-args:
+        description: Extra arguments for `aws lambda-web deploy` (for example --env KEY=VALUE).
+        type: string
+        default: ''
+      smoke-path:
+        description: >-
+          Optional path to request on the new endpoint after deploying. It must answer 2xx (and contain the commit,
+          with smoke-expect-commit) within 3 minutes. Use a public health route: a path behind sign-in answers 401.
+          Empty skips it.
+        type: string
+        default: ''
+      smoke-expect-commit:
+        description: The smoke response must contain the deployed commit SHA (the app echoes commit-env).
+        type: boolean
+        default: false
+      commit-env:
+        description: Environment variable set on the function to the deployed commit SHA. Empty skips it.
+        type: string
+        default: APP_COMMIT
+      ref:
+        description: >-
+          Commit to deploy, for a rollback. Empty deploys the commit that started the run. It must be on the
+          default branch, so only reviewed, merged code ships.
+        type: string
+        default: ''
+      runs-on:
+        description: Runner labels as JSON, e.g. "ubuntu-24.04" or ["self-hosted","linux"].
+        type: string
+        default: '"ubuntu-24.04"'
+    secrets:
+      role-arn:
+        description: ARN of the IAM role GitHub assumes to deploy.
+        required: true
+    outputs:
+      url:
+        description: The Web Function's endpoint URL.
+        value: ${{ jobs.deploy.outputs.url }}
+      commit:
+        description: The commit SHA that was deployed.
+        value: ${{ jobs.deploy.outputs.commit }}
+
+permissions:
+  id-token: write   # OIDC token for AWS
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
+    timeout-minutes: 30
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ steps.deploy.outputs.url }}
+    # One deploy per function at a time; a newer push waits instead of racing.
+    concurrency:
+      group: lambda-web-deploy-${{ inputs.region }}-${{ inputs.function-name }}
+      cancel-in-progress: false
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+      commit: ${{ steps.commit.outputs.sha }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+      # A manual run can start from any branch, and `ref` can name any commit: ship only the default branch's.
+      - name: Only commits on the default branch
+        id: commit
+        working-directory: .
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          sha=$(git rev-parse HEAD)
+          git fetch --quiet origin "$DEFAULT_BRANCH"
+          if ! git merge-base --is-ancestor "$sha" FETCH_HEAD; then
+            echo "::error::$sha is not on $DEFAULT_BRANCH. Deploys ship only merged commits."
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Deploying $sha: $(git log -1 --format=%s "$sha")"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+          cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+      - name: Install
+        env:
+          CMD: ${{ inputs.install }}
+        run: bash -euo pipefail -c "$CMD"
+      - name: Package
+        env:
+          CMD: ${{ inputs.package-command }}
+          CODE: ${{ inputs.code-dir }}
+        run: |
+          bash -euo pipefail -c "$CMD"
+          test -d "$CODE" || { echo "::error::'$CMD' did not create $CODE"; exit 1; }
+
+      - name: AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: ${{ secrets.role-arn }}
+          aws-region: ${{ inputs.region }}
+          role-session-name: gh-${{ github.run_id }}
+
+      - name: Make sure the AWS CLI has lambda-web
+        working-directory: .
+        run: |
+          if ! aws lambda-web help >/dev/null 2>&1; then
+            echo "Updating the AWS CLI (this runner's copy has no lambda-web)"
+            curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m).zip" -o "$RUNNER_TEMP/awscliv2.zip"
+            unzip -q -o "$RUNNER_TEMP/awscliv2.zip" -d "$RUNNER_TEMP"
+            sudo "$RUNNER_TEMP/aws/install" --update
+          fi
+          aws --version
+
+      - name: Deploy
+        id: deploy
+        env:
+          FN: ${{ inputs.function-name }}
+          REGION: ${{ inputs.region }}
+          CODE: ${{ inputs.code-dir }}
+          EXTRA: ${{ inputs.extra-deploy-args }}
+          SHA: ${{ steps.commit.outputs.sha }}
+          COMMIT_ENV: ${{ inputs.commit-env }}
+        run: |
+          set -euo pipefail
+          args=(--name "$FN" --code "$CODE" --region "$REGION"
+            --revision-description "${GITHUB_REPOSITORY}@${SHA::7} run ${GITHUB_RUN_ID}")
+          # --env adds or replaces only this key; the function's other variables stay.
+          [ -n "$COMMIT_ENV" ] && args+=(--env "$COMMIT_ENV=$SHA")
+          # No --create: the function must already exist, so a typo can't create a new one.
+          # shellcheck disable=SC2086
+          aws lambda-web deploy "${args[@]}" $EXTRA 2>&1 | tee "$RUNNER_TEMP/deploy.log"
+          # The CLI prints the endpoint (…on.aws) and then a console link: take the endpoint.
+          url=$(grep -Eo 'https://[A-Za-z0-9.-]+\.on\.aws' "$RUNNER_TEMP/deploy.log" | head -1 || true)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Deployed \`$FN\` ($REGION)"
+            echo ""
+            echo "- Commit: \`${SHA::7}\`"
+            [ -n "$url" ] && echo "- Endpoint: $url"
+            echo "- Roll back: run this workflow by hand with an older commit of the default branch."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke test
+        if: inputs.smoke-path != ''
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+          SMOKE: ${{ inputs.smoke-path }}
+          EXPECT_COMMIT: ${{ inputs.smoke-expect-commit }}
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          [ -n "$URL" ] || { echo "::error::Could not find the endpoint URL in the deploy output."; exit 1; }
+          # A revision can report Active before its server listens, and the old revision may answer for a
+          # moment: retry for up to 3 minutes.
+          body=''
+          for attempt in $(seq 1 36); do
+            if body=$(curl -fsS --max-time 10 "${URL%/}${SMOKE}" 2>&1); then
+              if [ "$EXPECT_COMMIT" != true ] || [[ "$body" == *"$SHA"* ]]; then
+                echo "GET ${SMOKE} passed on attempt $attempt: ${body:0:200}"
+                exit 0
+              fi
+            fi
+            sleep 5
+          done
+          echo "::error::GET ${SMOKE} did not pass within 3 minutes (expected 2xx$([ "$EXPECT_COMMIT" = true ] && echo " with ${SHA::7}")). Last: ${body:0:300}"
+          exit 1

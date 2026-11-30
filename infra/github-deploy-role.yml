@@ -1,0 +1,144 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Lets GitHub Actions deploy one Lambda Web Function without stored AWS keys. GitHub's OIDC token for the given
+  repository and environment is exchanged for this role (used by .github/workflows/reusable-lambda-web-deploy.yml).
+  Deploy one stack per repository/function. Reusable for any project.
+
+Parameters:
+  GitHubOrg:
+    Type: String
+    Description: GitHub organisation or user that owns the repository (e.g. acme).
+  GitHubRepo:
+    Type: String
+    Description: Repository name (e.g. shop).
+  GitHubEnvironment:
+    Type: String
+    Default: production
+    Description: GitHub environment the deploy job runs in. Only jobs in this environment can assume the role.
+  FunctionName:
+    Type: String
+    Description: Lambda Web Function the role may deploy (e.g. mission-control).
+  ExecutionRoleName:
+    Type: String
+    Default: ''
+    Description: >-
+      The Web Function's execution role name, which deploys pass to Lambda. Empty uses the AWS CLI default
+      (awscli-lambdaweb-<FunctionName>).
+  CreateOidcProvider:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'true'
+    Description: >-
+      Create the account's GitHub OIDC provider. An account has only one; set false for every stack after the
+      first and pass its ARN in ExistingOidcProviderArn.
+  ExistingOidcProviderArn:
+    Type: String
+    Default: ''
+    Description: ARN of the existing token.actions.githubusercontent.com provider, when CreateOidcProvider is false.
+  GitHubOwnerId:
+    Type: String
+    Default: ''
+    Description: >-
+      Numeric ID of the owner (gh api repos/OWNER/REPO --jq .owner.id). Newer orgs and repos get GitHub's ID-based
+      OIDC subject (repo:owner@ID/repo@ID:...), which the name-only subject doesn't match. Set both IDs to accept it.
+  GitHubRepoId:
+    Type: String
+    Default: ''
+    Description: Numeric ID of the repository (gh api repos/OWNER/REPO --jq .id). Used with GitHubOwnerId.
+
+Conditions:
+  CreateProvider: !Equals [!Ref CreateOidcProvider, 'true']
+  DefaultExecRole: !Equals [!Ref ExecutionRoleName, '']
+  HasIds: !Not [!Or [!Equals [!Ref GitHubOwnerId, ''], !Equals [!Ref GitHubRepoId, '']]]
+
+Resources:
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreateProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub gh-deploy-${FunctionName}
+      Description: !Sub GitHub Actions deploys of ${FunctionName} from ${GitHubOrg}/${GitHubRepo} (${GitHubEnvironment})
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If [CreateProvider, !Ref GitHubOidcProvider, !Ref ExistingOidcProviderArn]
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                # Only the named repository's jobs running in the named environment, in either subject form:
+                # name-only, or ID-based (repo:owner@ID/repo@ID:...), which pins the exact owner and repo even
+                # after a rename. Exact matches only, no wildcards.
+                token.actions.githubusercontent.com:sub: !If
+                  - HasIds
+                  - - !Sub repo:${GitHubOrg}/${GitHubRepo}:environment:${GitHubEnvironment}
+                    - !Sub repo:${GitHubOrg}@${GitHubOwnerId}/${GitHubRepo}@${GitHubRepoId}:environment:${GitHubEnvironment}
+                  - - !Sub repo:${GitHubOrg}/${GitHubRepo}:environment:${GitHubEnvironment}
+      Policies:
+        - PolicyName: deploy-web-function
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # Read this one Web Function and ship new revisions of it. Deliberately no Delete*, no
+              # Put/DeleteResourcePolicy (which could open it to the internet) and no CreateWebFunction.
+              - Sid: ThisWebFunction
+                Effect: Allow
+                Action:
+                  - lambda:GetWebFunction
+                  - lambda:CreateWebFunctionRevision
+                  - lambda:GetWebFunctionRevision
+                  - lambda:ListWebFunctionRevisions
+                  - lambda:GetWebFunctionEndpoint
+                  - lambda:ListWebFunctionEndpoints
+                  - lambda:UpdateWebFunctionEndpoint
+                  - lambda:ListTags
+                Resource:
+                  - !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:web-function/${FunctionName}
+                  - !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:web-function/${FunctionName}/*
+              # Read-only lookups the CLI makes that aren't scoped to one function.
+              - Sid: Lookups
+                Effect: Allow
+                Action: [lambda:ListWebFunctions, lambda:GetWebAccountSettings]
+                Resource: '*'
+              # The AWS CLI uploads the code package to its own bucket (awscli-lambdaweb-<account>-<region>-*).
+              - Sid: CodeBucket
+                Effect: Allow
+                Action: [s3:GetBucketLocation, s3:ListBucket, s3:GetBucketVersioning]
+                Resource: !Sub arn:${AWS::Partition}:s3:::awscli-lambdaweb-${AWS::AccountId}-${AWS::Region}-*
+              - Sid: CodeObjects
+                Effect: Allow
+                Action: [s3:PutObject, s3:GetObject, s3:GetObjectVersion]
+                Resource: !Sub arn:${AWS::Partition}:s3:::awscli-lambdaweb-${AWS::AccountId}-${AWS::Region}-*/lambda-web/${FunctionName}/*
+              # Hand the function's existing execution role to Lambda (and nothing else).
+              - Sid: PassExecutionRole
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub
+                  - arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${Name}
+                  - Name: !If [DefaultExecRole, !Sub 'awscli-lambdaweb-${FunctionName}', !Ref ExecutionRoleName]
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: lambda.amazonaws.com
+              - Sid: ReadExecutionRole
+                Effect: Allow
+                Action: iam:GetRole
+                Resource: !Sub
+                  - arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${Name}
+                  - Name: !If [DefaultExecRole, !Sub 'awscli-lambdaweb-${FunctionName}', !Ref ExecutionRoleName]
+
+Outputs:
+  RoleArn:
+    Description: Put this in the repository variable AWS_DEPLOY_ROLE_ARN.
+    Value: !GetAtt DeployRole.Arn
+  OidcProviderArn:
+    Description: Reuse for other stacks in this account (CreateOidcProvider=false).
+    Value: !If [CreateProvider, !Ref GitHubOidcProvider, !Ref ExistingOidcProviderArn]

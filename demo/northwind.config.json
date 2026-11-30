@@ -1,0 +1,87 @@
+{
+  "repo": "northwind/outfitters",
+  "name": "Northwind Outfitters",
+  "itemNoun": "Feature",
+  "key": {
+    "pattern": "^([A-Z]{2,5}-\\d+):\\s*"
+  },
+  "statusSource": "derived",
+  "statuses": [
+    {
+      "id": "backlog",
+      "label": "Backlog",
+      "stage": "backlog",
+      "color": "backlog",
+      "rule": "default"
+    },
+    {
+      "id": "progress",
+      "label": "In progress",
+      "stage": "progress",
+      "color": "progress",
+      "rule": "label status:in-progress, draft PR, or assigned"
+    },
+    {
+      "id": "pr",
+      "label": "PR submitted",
+      "stage": "pr",
+      "color": "pr",
+      "rule": "linked PR open"
+    },
+    {
+      "id": "merged",
+      "label": "PR merged",
+      "stage": "merged",
+      "color": "merged",
+      "rule": "linked PR merged"
+    }
+  ],
+  "dimensions": [
+    {
+      "id": "status",
+      "label": "Status",
+      "from": "status"
+    },
+    {
+      "id": "module",
+      "label": "Module",
+      "from": "label:module"
+    },
+    {
+      "id": "milestone",
+      "label": "Milestone",
+      "from": "milestone"
+    },
+    {
+      "id": "assignee",
+      "label": "Assignee",
+      "from": "assignee"
+    },
+    {
+      "id": "priority",
+      "label": "Priority",
+      "from": "label:priority",
+      "order": [
+        "P0",
+        "P1",
+        "P2"
+      ]
+    }
+  ],
+  "primary": "module",
+  "priority": "priority",
+  "filters": [
+    "module",
+    "milestone"
+  ],
+  "links": [
+    "body-references",
+    "sub-issues",
+    "strand:module"
+  ],
+  "agents": {
+    "dispatch": true,
+    "maxParallel": 6,
+    "ownerName": "the maintainer"
+  }
+}

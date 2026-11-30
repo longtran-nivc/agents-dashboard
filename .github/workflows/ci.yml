@@ -1,0 +1,54 @@
+# Mission Control's pipeline: CI on every pull request and push; on main, deploy to AWS after CI passes.
+# Both jobs use the reusable workflows next to this file, which other projects can call too (docs/CICD.md).
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Run by hand (Actions → CI/CD → Run workflow) to redeploy main, or roll back to an older commit of main.
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit of main to deploy (empty = main's head). Use an older one to roll back.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    uses: ./.github/workflows/reusable-node-ci.yml
+    with:
+      node-version: '22'
+      checks: |
+        npm run typecheck
+        npm test
+        npm run build
+
+  deploy:
+    needs: ci
+    # Only main deploys, and only once the deploy role is set up (repository variable AWS_DEPLOY_ROLE_ARN).
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    uses: ./.github/workflows/reusable-lambda-web-deploy.yml
+    permissions:
+      id-token: write
+      contents: read
+    with:
+      # Set the repository variables MC_FUNCTION_NAME and AWS_REGION for your own deployment.
+      function-name: ${{ vars.MC_FUNCTION_NAME || 'mission-control' }}
+      region: ${{ vars.AWS_REGION || 'us-east-2' }}
+      environment: production
+      package-command: npm run package:aws
+      code-dir: .aws-build
+      ref: ${{ inputs.ref }}
+      # Public route that echoes APP_COMMIT, so the smoke test proves the new revision is the one serving.
+      smoke-path: /healthz
+      smoke-expect-commit: true
+    secrets:
+      role-arn: ${{ vars.AWS_DEPLOY_ROLE_ARN }}

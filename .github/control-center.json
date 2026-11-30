@@ -1,0 +1,25 @@
+{
+  "repo": "pestack26-dev/agents-dashboard",
+  "name": "Mission Control",
+  "itemNoun": "Issue",
+  "key": { "pattern": null },
+  "statusSource": "derived",
+  "statuses": [
+    { "id": "backlog", "label": "Backlog", "stage": "backlog", "color": "backlog", "rule": "default" },
+    { "id": "progress", "label": "In progress", "stage": "progress", "color": "progress", "rule": "assigned, draft PR or label status:in-progress" },
+    { "id": "pr", "label": "PR submitted", "stage": "pr", "color": "pr", "rule": "linked PR open" },
+    { "id": "merged", "label": "Done", "stage": "merged", "color": "merged", "rule": "linked PR merged or issue closed" }
+  ],
+  "dimensions": [
+    { "id": "status", "label": "Status", "from": "status" },
+    { "id": "area", "label": "Area", "from": "label:area" },
+    { "id": "type", "label": "Type", "from": "label:type" },
+    { "id": "milestone", "label": "Milestone", "from": "milestone" },
+    { "id": "assignee", "label": "Assignee", "from": "assignee" },
+    { "id": "priority", "label": "Priority", "from": "label:priority", "order": ["P0", "P1", "P2"] }
+  ],
+  "primary": "area",
+  "priority": "priority",
+  "filters": ["area", "milestone"],
+  "links": ["body-references", "sub-issues", "strand:area"]
+}

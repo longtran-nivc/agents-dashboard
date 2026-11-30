@@ -1,0 +1,47 @@
+{
+  "name": "mission-control",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Mission Control: a 3D development control center for any GitHub repository.",
+  "type": "module",
+  "scripts": {
+    "demo": "MC_DEMO=1 npm run dev",
+    "dev": "concurrently -n api,web -c blue,magenta \"tsx watch server/index.ts\" \"vite\"",
+    "build": "tsc -b && vite build",
+    "start": "NODE_ENV=production tsx server/index.ts",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "orchestrator": "tsx orchestrator/index.ts",
+    "test:watch": "vitest",
+    "package:aws": "npm run build && node scripts/package-aws.mjs",
+    "deploy:aws": "npm run package:aws && aws lambda-web deploy --name ${MC_FUNCTION_NAME:-mission-control} --code .aws-build --region ${AWS_REGION:-us-east-2} --env APP_COMMIT=$(git rev-parse HEAD)"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@aws-sdk/client-secrets-manager": "^3.1179.0",
+    "@hono/node-server": "^2.1.11",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "^3.2.2",
+    "hono": "^4.13.23",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "concurrently": "^10.0.7",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

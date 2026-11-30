@@ -1,0 +1,93 @@
+{
+  "repo": "northwind/storefront",
+  "name": "Northwind Storefront",
+  "itemNoun": "Issue",
+  "key": {
+    "pattern": null
+  },
+  "statusSource": "project:Status",
+  "statuses": [
+    {
+      "id": "Todo",
+      "label": "Todo",
+      "stage": "backlog",
+      "color": "backlog",
+      "rule": "project Status = Todo"
+    },
+    {
+      "id": "In progress",
+      "label": "In progress",
+      "stage": "progress",
+      "color": "progress",
+      "rule": "project Status = In progress"
+    },
+    {
+      "id": "In review",
+      "label": "In review",
+      "stage": "pr",
+      "color": "pr",
+      "rule": "project Status = In review"
+    },
+    {
+      "id": "QA",
+      "label": "QA",
+      "stage": "pr",
+      "color": "qa",
+      "rule": "project Status = QA"
+    },
+    {
+      "id": "Done",
+      "label": "Done",
+      "stage": "merged",
+      "color": "merged",
+      "rule": "project Status = Done"
+    }
+  ],
+  "dimensions": [
+    {
+      "id": "status",
+      "label": "Status",
+      "from": "status"
+    },
+    {
+      "id": "area",
+      "label": "Area",
+      "from": "label:area"
+    },
+    {
+      "id": "type",
+      "label": "Type",
+      "from": "label:type"
+    },
+    {
+      "id": "milestone",
+      "label": "Milestone",
+      "from": "milestone"
+    },
+    {
+      "id": "assignee",
+      "label": "Assignee",
+      "from": "assignee"
+    },
+    {
+      "id": "priority",
+      "label": "Priority",
+      "from": "label:priority",
+      "order": [
+        "high",
+        "medium",
+        "low"
+      ]
+    }
+  ],
+  "primary": "area",
+  "priority": "priority",
+  "filters": [
+    "area",
+    "type"
+  ],
+  "links": [
+    "body-references",
+    "strand:area"
+  ]
+}

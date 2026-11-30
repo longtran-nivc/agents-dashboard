@@ -1,0 +1,2361 @@
+[
+  {
+    "number": 101,
+    "title": "RTE-1: Route builder",
+    "body": "Route builder for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:routes"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": null,
+    "assignees": [],
+    "comments": 17,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 7,
+    "project_status": null
+  },
+  {
+    "number": 102,
+    "title": "RTE-2: Snap to trail network",
+    "body": "Snap to trail network for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:routes"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": null,
+    "assignees": [],
+    "comments": 13,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 27,
+    "project_status": null
+  },
+  {
+    "number": 103,
+    "title": "RTE-3: Elevation profile",
+    "body": "Elevation profile for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:routes"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M1 \u00b7 Maps & routes"
+    },
+    "assignees": [],
+    "comments": 3,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 15,
+    "project_status": null
+  },
+  {
+    "number": 104,
+    "title": "RTE-4: Route variants",
+    "body": "Offer alternative routes between the same start and end points.\n\nRelated: WX-3",
+    "state": "closed",
+    "labels": [
+      {
+        "name": "module:routes"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M1 \u00b7 Maps & routes"
+    },
+    "assignees": [
+      {
+        "login": "sam"
+      }
+    ],
+    "comments": 9,
+    "pull_request": {
+      "number": 501,
+      "state": "closed",
+      "merged": true,
+      "additions": 1055,
+      "deletions": 11
+    },
+    "metrics": {
+      "loc": 1055,
+      "tests": 76,
+      "failing": 0
+    },
+    "days_in_status": 27,
+    "project_status": null
+  },
+  {
+    "number": 105,
+    "title": "RTE-5: Loop suggestions",
+    "body": "Loop suggestions for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: TRP-6",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:routes"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": null,
+    "assignees": [],
+    "comments": 18,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 41,
+    "project_status": null
+  },
+  {
+    "number": 106,
+    "title": "RTE-6: GPX import",
+    "body": "GPX import for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:routes"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M1 \u00b7 Maps & routes"
+    },
+    "assignees": [],
+    "comments": 6,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 32,
+    "project_status": null
+  },
+  {
+    "number": 107,
+    "title": "RTE-7: GPX export",
+    "body": "GPX export for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: API-1",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:routes"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M1 \u00b7 Maps & routes"
+    },
+    "assignees": [],
+    "comments": 11,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 20,
+    "project_status": null
+  },
+  {
+    "number": 108,
+    "title": "RTE-8: Route difficulty score",
+    "body": "Route difficulty score for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:routes"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": null,
+    "assignees": [],
+    "comments": 9,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 34,
+    "project_status": null
+  },
+  {
+    "number": 109,
+    "title": "RTE-9: Shared route links",
+    "body": "Shared route links for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:routes"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M1 \u00b7 Maps & routes"
+    },
+    "assignees": [],
+    "comments": 2,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 8,
+    "project_status": null
+  },
+  {
+    "number": 110,
+    "title": "MAP-1: Base map tiles",
+    "body": "Base map tiles for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: SRC-4",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:maps"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M1 \u00b7 Maps & routes"
+    },
+    "assignees": [],
+    "comments": 2,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 49,
+    "project_status": null
+  },
+  {
+    "number": 111,
+    "title": "MAP-2: Topographic layer",
+    "body": "Topographic layer for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "closed",
+    "labels": [
+      {
+        "name": "module:maps"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M1 \u00b7 Maps & routes"
+    },
+    "assignees": [
+      {
+        "login": "sam"
+      }
+    ],
+    "comments": 2,
+    "pull_request": {
+      "number": 507,
+      "state": "closed",
+      "merged": true,
+      "additions": 2184,
+      "deletions": 148
+    },
+    "metrics": {
+      "loc": 2184,
+      "tests": 63,
+      "failing": 0
+    },
+    "days_in_status": 18,
+    "project_status": null
+  },
+  {
+    "number": 112,
+    "title": "MAP-3: Satellite layer",
+    "body": "Satellite layer for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: OFF-7",
+    "state": "closed",
+    "labels": [
+      {
+        "name": "module:maps"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M1 \u00b7 Maps & routes"
+    },
+    "assignees": [
+      {
+        "login": "jordan"
+      }
+    ],
+    "comments": 11,
+    "pull_request": {
+      "number": 515,
+      "state": "closed",
+      "merged": true,
+      "additions": 1315,
+      "deletions": 183
+    },
+    "metrics": {
+      "loc": 1315,
+      "tests": 54,
+      "failing": 0
+    },
+    "days_in_status": 2,
+    "project_status": null
+  },
+  {
+    "number": 113,
+    "title": "MAP-4: Trail overlays",
+    "body": "Trail overlays for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:maps"
+      },
+      {
+        "name": "priority:P0"
+      },
+      {
+        "name": "status:in-progress"
+      }
+    ],
+    "milestone": {
+      "title": "M1 \u00b7 Maps & routes"
+    },
+    "assignees": [
+      {
+        "login": "sam"
+      }
+    ],
+    "comments": 4,
+    "pull_request": null,
+    "metrics": {
+      "loc": 220,
+      "tests": 6,
+      "failing": 0
+    },
+    "days_in_status": 48,
+    "project_status": null
+  },
+  {
+    "number": 114,
+    "title": "MAP-5: Points of interest",
+    "body": "Points of interest for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:maps"
+      },
+      {
+        "name": "priority:P0"
+      },
+      {
+        "name": "status:in-progress"
+      }
+    ],
+    "milestone": {
+      "title": "M1 \u00b7 Maps & routes"
+    },
+    "assignees": [
+      {
+        "login": "alex"
+      }
+    ],
+    "comments": 8,
+    "pull_request": null,
+    "metrics": {
+      "loc": 440,
+      "tests": 14,
+      "failing": 0
+    },
+    "days_in_status": 57,
+    "project_status": null
+  },
+  {
+    "number": 115,
+    "title": "MAP-6: Map legend",
+    "body": "Map legend for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:maps"
+      },
+      {
+        "name": "priority:P0"
+      },
+      {
+        "name": "status:in-progress"
+      }
+    ],
+    "milestone": {
+      "title": "M1 \u00b7 Maps & routes"
+    },
+    "assignees": [
+      {
+        "login": "jordan"
+      }
+    ],
+    "comments": 12,
+    "pull_request": null,
+    "metrics": {
+      "loc": 950,
+      "tests": 11,
+      "failing": 0
+    },
+    "days_in_status": 15,
+    "project_status": null
+  },
+  {
+    "number": 116,
+    "title": "MAP-7: Measure distance tool",
+    "body": "Measure distance tool for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: WX-4",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:maps"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": null,
+    "assignees": [],
+    "comments": 18,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 12,
+    "project_status": null
+  },
+  {
+    "number": 117,
+    "title": "MAP-8: Custom markers",
+    "body": "Custom markers for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:maps"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M1 \u00b7 Maps & routes"
+    },
+    "assignees": [],
+    "comments": 18,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 21,
+    "project_status": null
+  },
+  {
+    "number": 118,
+    "title": "MAP-9: Map style switcher",
+    "body": "Map style switcher for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:maps"
+      },
+      {
+        "name": "priority:P2"
+      }
+    ],
+    "milestone": {
+      "title": "M1 \u00b7 Maps & routes"
+    },
+    "assignees": [],
+    "comments": 1,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 30,
+    "project_status": null
+  },
+  {
+    "number": 119,
+    "title": "MAP-10: Dark map theme",
+    "body": "Dark map theme for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:maps"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M1 \u00b7 Maps & routes"
+    },
+    "assignees": [],
+    "comments": 12,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 26,
+    "project_status": null
+  },
+  {
+    "number": 120,
+    "title": "TRP-1: Trip planner",
+    "body": "Trip planner for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:trips"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": null,
+    "assignees": [],
+    "comments": 2,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 14,
+    "project_status": null
+  },
+  {
+    "number": 121,
+    "title": "TRP-2: Day-by-day itinerary",
+    "body": "Day-by-day itinerary for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:trips"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": null,
+    "assignees": [],
+    "comments": 18,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 10,
+    "project_status": null
+  },
+  {
+    "number": 122,
+    "title": "TRP-3: Campsite reservations link",
+    "body": "Campsite reservations link for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "closed",
+    "labels": [
+      {
+        "name": "module:trips"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M2 \u00b7 Trips & weather"
+    },
+    "assignees": [
+      {
+        "login": "alex"
+      }
+    ],
+    "comments": 11,
+    "pull_request": {
+      "number": 519,
+      "state": "closed",
+      "merged": true,
+      "additions": 1691,
+      "deletions": 38
+    },
+    "metrics": {
+      "loc": 1691,
+      "tests": 86,
+      "failing": 0
+    },
+    "days_in_status": 39,
+    "project_status": null
+  },
+  {
+    "number": 123,
+    "title": "TRP-4: Packing checklist per trip",
+    "body": "Packing checklist per trip for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:trips"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M2 \u00b7 Trips & weather"
+    },
+    "assignees": [],
+    "comments": 14,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 31,
+    "project_status": null
+  },
+  {
+    "number": 124,
+    "title": "TRP-5: Trip budget split",
+    "body": "Trip budget split for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: GRP-4",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:trips"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M2 \u00b7 Trips & weather"
+    },
+    "assignees": [],
+    "comments": 15,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 54,
+    "project_status": null
+  },
+  {
+    "number": 125,
+    "title": "TRP-6: Trip templates",
+    "body": "Trip templates for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: ACC-4",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:trips"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M2 \u00b7 Trips & weather"
+    },
+    "assignees": [],
+    "comments": 17,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 59,
+    "project_status": null
+  },
+  {
+    "number": 126,
+    "title": "TRP-7: Trip archive",
+    "body": "Trip archive for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:trips"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M2 \u00b7 Trips & weather"
+    },
+    "assignees": [],
+    "comments": 8,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 34,
+    "project_status": null
+  },
+  {
+    "number": 127,
+    "title": "TRP-8: Trip journal",
+    "body": "Trip journal for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:trips"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M2 \u00b7 Trips & weather"
+    },
+    "assignees": [],
+    "comments": 16,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 22,
+    "project_status": null
+  },
+  {
+    "number": 128,
+    "title": "WX-1: Forecast along route",
+    "body": "Forecast along route for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "closed",
+    "labels": [
+      {
+        "name": "module:weather"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M2 \u00b7 Trips & weather"
+    },
+    "assignees": [
+      {
+        "login": "alex"
+      }
+    ],
+    "comments": 15,
+    "pull_request": {
+      "number": 523,
+      "state": "closed",
+      "merged": true,
+      "additions": 1791,
+      "deletions": 189
+    },
+    "metrics": {
+      "loc": 1791,
+      "tests": 34,
+      "failing": 0
+    },
+    "days_in_status": 23,
+    "project_status": null
+  },
+  {
+    "number": 129,
+    "title": "WX-2: Severe weather alerts",
+    "body": "Severe weather alerts for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "closed",
+    "labels": [
+      {
+        "name": "module:weather"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M2 \u00b7 Trips & weather"
+    },
+    "assignees": [
+      {
+        "login": "sam"
+      }
+    ],
+    "comments": 14,
+    "pull_request": {
+      "number": 528,
+      "state": "closed",
+      "merged": true,
+      "additions": 943,
+      "deletions": 177
+    },
+    "metrics": {
+      "loc": 943,
+      "tests": 82,
+      "failing": 0
+    },
+    "days_in_status": 52,
+    "project_status": null
+  },
+  {
+    "number": 130,
+    "title": "WX-3: Sunrise and sunset times",
+    "body": "Sunrise and sunset times for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "closed",
+    "labels": [
+      {
+        "name": "module:weather"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M2 \u00b7 Trips & weather"
+    },
+    "assignees": [
+      {
+        "login": "sam"
+      }
+    ],
+    "comments": 10,
+    "pull_request": {
+      "number": 530,
+      "state": "closed",
+      "merged": true,
+      "additions": 1053,
+      "deletions": 26
+    },
+    "metrics": {
+      "loc": 1053,
+      "tests": 34,
+      "failing": 0
+    },
+    "days_in_status": 14,
+    "project_status": null
+  },
+  {
+    "number": 131,
+    "title": "WX-4: Snow line estimate",
+    "body": "Snow line estimate for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "closed",
+    "labels": [
+      {
+        "name": "module:weather"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M2 \u00b7 Trips & weather"
+    },
+    "assignees": [
+      {
+        "login": "alex"
+      }
+    ],
+    "comments": 3,
+    "pull_request": {
+      "number": 538,
+      "state": "closed",
+      "merged": true,
+      "additions": 1559,
+      "deletions": 164
+    },
+    "metrics": {
+      "loc": 1559,
+      "tests": 15,
+      "failing": 0
+    },
+    "days_in_status": 59,
+    "project_status": null
+  },
+  {
+    "number": 132,
+    "title": "WX-5: Wind exposure warnings",
+    "body": "Wind exposure warnings for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: TRP-4",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:weather"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M2 \u00b7 Trips & weather"
+    },
+    "assignees": [
+      {
+        "login": "sam"
+      }
+    ],
+    "comments": 2,
+    "pull_request": {
+      "number": 544,
+      "state": "open",
+      "merged": false,
+      "additions": 505,
+      "deletions": 184
+    },
+    "metrics": {
+      "loc": 505,
+      "tests": 55,
+      "failing": 1
+    },
+    "days_in_status": 47,
+    "project_status": null
+  },
+  {
+    "number": 133,
+    "title": "WX-6: Historical climate view",
+    "body": "Historical climate view for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: API-2",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:weather"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M2 \u00b7 Trips & weather"
+    },
+    "assignees": [
+      {
+        "login": "sam"
+      }
+    ],
+    "comments": 4,
+    "pull_request": {
+      "number": 547,
+      "state": "open",
+      "merged": false,
+      "additions": 2092,
+      "deletions": 168
+    },
+    "metrics": {
+      "loc": 2092,
+      "tests": 49,
+      "failing": 0
+    },
+    "days_in_status": 2,
+    "project_status": null
+  },
+  {
+    "number": 134,
+    "title": "WX-7: Forecast provider fallback",
+    "body": "Forecast provider fallback for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:weather"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M2 \u00b7 Trips & weather"
+    },
+    "assignees": [],
+    "comments": 4,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 28,
+    "project_status": null
+  },
+  {
+    "number": 135,
+    "title": "OFF-1: Offline map regions",
+    "body": "Offline map regions for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:offline"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": null,
+    "assignees": [],
+    "comments": 6,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 19,
+    "project_status": null
+  },
+  {
+    "number": 136,
+    "title": "OFF-2: Offline route sync",
+    "body": "Offline route sync for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: ADM-1",
+    "state": "closed",
+    "labels": [
+      {
+        "name": "module:offline"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M3 \u00b7 Offline & groups"
+    },
+    "assignees": [
+      {
+        "login": "sam"
+      }
+    ],
+    "comments": 18,
+    "pull_request": {
+      "number": 550,
+      "state": "closed",
+      "merged": true,
+      "additions": 399,
+      "deletions": 189
+    },
+    "metrics": {
+      "loc": 399,
+      "tests": 50,
+      "failing": 0
+    },
+    "days_in_status": 53,
+    "project_status": null
+  },
+  {
+    "number": 137,
+    "title": "OFF-3: Background download queue",
+    "body": "Background download queue for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:offline"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M3 \u00b7 Offline & groups"
+    },
+    "assignees": [],
+    "comments": 17,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 10,
+    "project_status": null
+  },
+  {
+    "number": 138,
+    "title": "OFF-4: Storage usage screen",
+    "body": "Storage usage screen for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:offline"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": null,
+    "assignees": [],
+    "comments": 0,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 50,
+    "project_status": null
+  },
+  {
+    "number": 139,
+    "title": "OFF-5: Conflict resolution on reconnect",
+    "body": "Conflict resolution on reconnect for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:offline"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M3 \u00b7 Offline & groups"
+    },
+    "assignees": [],
+    "comments": 17,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 4,
+    "project_status": null
+  },
+  {
+    "number": 140,
+    "title": "OFF-6: Offline search index",
+    "body": "Offline search index for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:offline"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M3 \u00b7 Offline & groups"
+    },
+    "assignees": [],
+    "comments": 3,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 57,
+    "project_status": null
+  },
+  {
+    "number": 141,
+    "title": "OFF-7: Low battery mode",
+    "body": "Low battery mode for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: MAP-4",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:offline"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M3 \u00b7 Offline & groups"
+    },
+    "assignees": [],
+    "comments": 17,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 2,
+    "project_status": null
+  },
+  {
+    "number": 142,
+    "title": "GRP-1: Group trips",
+    "body": "Group trips for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "closed",
+    "labels": [
+      {
+        "name": "module:groups"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M3 \u00b7 Offline & groups"
+    },
+    "assignees": [
+      {
+        "login": "jordan"
+      }
+    ],
+    "comments": 17,
+    "pull_request": {
+      "number": 559,
+      "state": "closed",
+      "merged": true,
+      "additions": 966,
+      "deletions": 177
+    },
+    "metrics": {
+      "loc": 966,
+      "tests": 40,
+      "failing": 0
+    },
+    "days_in_status": 52,
+    "project_status": null
+  },
+  {
+    "number": 143,
+    "title": "GRP-2: Invite by link",
+    "body": "Invite by link for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "closed",
+    "labels": [
+      {
+        "name": "module:groups"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M3 \u00b7 Offline & groups"
+    },
+    "assignees": [
+      {
+        "login": "sam"
+      }
+    ],
+    "comments": 12,
+    "pull_request": {
+      "number": 568,
+      "state": "closed",
+      "merged": true,
+      "additions": 979,
+      "deletions": 114
+    },
+    "metrics": {
+      "loc": 979,
+      "tests": 22,
+      "failing": 0
+    },
+    "days_in_status": 29,
+    "project_status": null
+  },
+  {
+    "number": 144,
+    "title": "GRP-3: Live location sharing",
+    "body": "Live location sharing for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:groups"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M3 \u00b7 Offline & groups"
+    },
+    "assignees": [
+      {
+        "login": "alex"
+      }
+    ],
+    "comments": 4,
+    "pull_request": {
+      "number": 573,
+      "state": "open",
+      "merged": false,
+      "additions": 651,
+      "deletions": 198
+    },
+    "metrics": {
+      "loc": 651,
+      "tests": 24,
+      "failing": 0
+    },
+    "days_in_status": 30,
+    "project_status": null
+  },
+  {
+    "number": 145,
+    "title": "GRP-4: Group chat",
+    "body": "Group chat for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: SRC-4",
+    "state": "closed",
+    "labels": [
+      {
+        "name": "module:groups"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M3 \u00b7 Offline & groups"
+    },
+    "assignees": [
+      {
+        "login": "alex"
+      }
+    ],
+    "comments": 12,
+    "pull_request": {
+      "number": 577,
+      "state": "closed",
+      "merged": true,
+      "additions": 811,
+      "deletions": 180
+    },
+    "metrics": {
+      "loc": 811,
+      "tests": 60,
+      "failing": 0
+    },
+    "days_in_status": 22,
+    "project_status": null
+  },
+  {
+    "number": 146,
+    "title": "GRP-5: Check-in reminders",
+    "body": "Check-in reminders for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: GRP-7",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:groups"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": null,
+    "assignees": [],
+    "comments": 17,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 30,
+    "project_status": null
+  },
+  {
+    "number": 147,
+    "title": "GRP-6: Roles in a group",
+    "body": "Roles in a group for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: OFF-4",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:groups"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M3 \u00b7 Offline & groups"
+    },
+    "assignees": [],
+    "comments": 2,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 8,
+    "project_status": null
+  },
+  {
+    "number": 148,
+    "title": "GRP-7: Leave and rejoin a group",
+    "body": "Leave and rejoin a group for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:groups"
+      },
+      {
+        "name": "priority:P2"
+      }
+    ],
+    "milestone": null,
+    "assignees": [],
+    "comments": 8,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 18,
+    "project_status": null
+  },
+  {
+    "number": 149,
+    "title": "GRP-8: Emergency contact sharing",
+    "body": "Emergency contact sharing for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: MAP-8",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:groups"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M3 \u00b7 Offline & groups"
+    },
+    "assignees": [],
+    "comments": 8,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 26,
+    "project_status": null
+  },
+  {
+    "number": 150,
+    "title": "GER-1: Gear library",
+    "body": "Gear library for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "closed",
+    "labels": [
+      {
+        "name": "module:gear"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M3 \u00b7 Offline & groups"
+    },
+    "assignees": [
+      {
+        "login": "jordan"
+      }
+    ],
+    "comments": 5,
+    "pull_request": {
+      "number": 583,
+      "state": "closed",
+      "merged": true,
+      "additions": 516,
+      "deletions": 71
+    },
+    "metrics": {
+      "loc": 516,
+      "tests": 12,
+      "failing": 0
+    },
+    "days_in_status": 28,
+    "project_status": null
+  },
+  {
+    "number": 151,
+    "title": "GER-2: Weight calculator",
+    "body": "Weight calculator for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: MAP-3",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:gear"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M3 \u00b7 Offline & groups"
+    },
+    "assignees": [],
+    "comments": 2,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 39,
+    "project_status": null
+  },
+  {
+    "number": 152,
+    "title": "GER-3: Gear lending between members",
+    "body": "Gear lending between members for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:gear"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M3 \u00b7 Offline & groups"
+    },
+    "assignees": [],
+    "comments": 10,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 36,
+    "project_status": null
+  },
+  {
+    "number": 153,
+    "title": "GER-4: Gear condition notes",
+    "body": "Gear condition notes for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:gear"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M3 \u00b7 Offline & groups"
+    },
+    "assignees": [
+      {
+        "login": "alex"
+      }
+    ],
+    "comments": 6,
+    "pull_request": {
+      "number": 592,
+      "state": "open",
+      "merged": false,
+      "additions": 1126,
+      "deletions": 28
+    },
+    "metrics": {
+      "loc": 1126,
+      "tests": 25,
+      "failing": 0
+    },
+    "days_in_status": 60,
+    "project_status": null
+  },
+  {
+    "number": 154,
+    "title": "GER-5: Gear suggestions by season",
+    "body": "Gear suggestions by season for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:gear"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": null,
+    "assignees": [],
+    "comments": 16,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 44,
+    "project_status": null
+  },
+  {
+    "number": 155,
+    "title": "GER-6: Import gear from CSV",
+    "body": "Import gear from CSV for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: WX-6",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:gear"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": null,
+    "assignees": [],
+    "comments": 0,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 47,
+    "project_status": null
+  },
+  {
+    "number": 156,
+    "title": "NTF-1: Push notifications",
+    "body": "Push notifications for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "closed",
+    "labels": [
+      {
+        "name": "module:notifications"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M4 \u00b7 Platform"
+    },
+    "assignees": [
+      {
+        "login": "alex"
+      }
+    ],
+    "comments": 15,
+    "pull_request": {
+      "number": 600,
+      "state": "closed",
+      "merged": true,
+      "additions": 585,
+      "deletions": 168
+    },
+    "metrics": {
+      "loc": 585,
+      "tests": 88,
+      "failing": 0
+    },
+    "days_in_status": 35,
+    "project_status": null
+  },
+  {
+    "number": 157,
+    "title": "NTF-2: Email digests",
+    "body": "Email digests for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:notifications"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M4 \u00b7 Platform"
+    },
+    "assignees": [],
+    "comments": 7,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 22,
+    "project_status": null
+  },
+  {
+    "number": 158,
+    "title": "NTF-3: Notification preferences",
+    "body": "Notification preferences for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:notifications"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M4 \u00b7 Platform"
+    },
+    "assignees": [
+      {
+        "login": "alex"
+      }
+    ],
+    "comments": 8,
+    "pull_request": {
+      "number": 607,
+      "state": "open",
+      "merged": false,
+      "additions": 1573,
+      "deletions": 13
+    },
+    "metrics": {
+      "loc": 1573,
+      "tests": 21,
+      "failing": 0
+    },
+    "days_in_status": 28,
+    "project_status": null
+  },
+  {
+    "number": 159,
+    "title": "NTF-4: Quiet hours",
+    "body": "Quiet hours for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:notifications"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M4 \u00b7 Platform"
+    },
+    "assignees": [],
+    "comments": 9,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 39,
+    "project_status": null
+  },
+  {
+    "number": 160,
+    "title": "NTF-5: Trip start reminders",
+    "body": "Trip start reminders for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:notifications"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": null,
+    "assignees": [],
+    "comments": 14,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 1,
+    "project_status": null
+  },
+  {
+    "number": 161,
+    "title": "SRC-1: Trail search",
+    "body": "Trail search for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "closed",
+    "labels": [
+      {
+        "name": "module:search"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M2 \u00b7 Trips & weather"
+    },
+    "assignees": [
+      {
+        "login": "jordan"
+      }
+    ],
+    "comments": 5,
+    "pull_request": {
+      "number": 613,
+      "state": "closed",
+      "merged": true,
+      "additions": 1151,
+      "deletions": 8
+    },
+    "metrics": {
+      "loc": 1151,
+      "tests": 44,
+      "failing": 0
+    },
+    "days_in_status": 1,
+    "project_status": null
+  },
+  {
+    "number": 162,
+    "title": "SRC-2: Filters by length and grade",
+    "body": "Filters by length and grade for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: TRP-7",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:search"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": null,
+    "assignees": [],
+    "comments": 0,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 6,
+    "project_status": null
+  },
+  {
+    "number": 163,
+    "title": "SRC-3: Nearby trails",
+    "body": "Nearby trails for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: RTE-6",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:search"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M2 \u00b7 Trips & weather"
+    },
+    "assignees": [],
+    "comments": 9,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 20,
+    "project_status": null
+  },
+  {
+    "number": 164,
+    "title": "SRC-4: Saved searches",
+    "body": "Saved searches for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:search"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M2 \u00b7 Trips & weather"
+    },
+    "assignees": [],
+    "comments": 4,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 43,
+    "project_status": null
+  },
+  {
+    "number": 165,
+    "title": "SRC-5: Search ranking tuning",
+    "body": "Search ranking tuning for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:search"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M2 \u00b7 Trips & weather"
+    },
+    "assignees": [],
+    "comments": 15,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 10,
+    "project_status": null
+  },
+  {
+    "number": 166,
+    "title": "ACC-1: Sign up and sign in",
+    "body": "Sign up and sign in for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: ACC-2",
+    "state": "closed",
+    "labels": [
+      {
+        "name": "module:accounts"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M4 \u00b7 Platform"
+    },
+    "assignees": [
+      {
+        "login": "jordan"
+      }
+    ],
+    "comments": 0,
+    "pull_request": {
+      "number": 620,
+      "state": "closed",
+      "merged": true,
+      "additions": 720,
+      "deletions": 134
+    },
+    "metrics": {
+      "loc": 720,
+      "tests": 69,
+      "failing": 0
+    },
+    "days_in_status": 53,
+    "project_status": null
+  },
+  {
+    "number": 167,
+    "title": "ACC-2: Profile page",
+    "body": "Profile page for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "closed",
+    "labels": [
+      {
+        "name": "module:accounts"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M4 \u00b7 Platform"
+    },
+    "assignees": [
+      {
+        "login": "jordan"
+      }
+    ],
+    "comments": 11,
+    "pull_request": {
+      "number": 624,
+      "state": "closed",
+      "merged": true,
+      "additions": 498,
+      "deletions": 7
+    },
+    "metrics": {
+      "loc": 498,
+      "tests": 10,
+      "failing": 0
+    },
+    "days_in_status": 7,
+    "project_status": null
+  },
+  {
+    "number": 168,
+    "title": "ACC-3: Account deletion",
+    "body": "Account deletion for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: RTE-3",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:accounts"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M4 \u00b7 Platform"
+    },
+    "assignees": [],
+    "comments": 7,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 32,
+    "project_status": null
+  },
+  {
+    "number": 169,
+    "title": "ACC-4: Data export",
+    "body": "Data export for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: SRC-5",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:accounts"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M4 \u00b7 Platform"
+    },
+    "assignees": [],
+    "comments": 2,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 43,
+    "project_status": null
+  },
+  {
+    "number": 170,
+    "title": "ACC-5: Two-factor sign in",
+    "body": "Two-factor sign in for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:accounts"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M4 \u00b7 Platform"
+    },
+    "assignees": [],
+    "comments": 8,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 16,
+    "project_status": null
+  },
+  {
+    "number": 171,
+    "title": "ADM-1: Admin console",
+    "body": "Admin console for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:admin"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M4 \u00b7 Platform"
+    },
+    "assignees": [],
+    "comments": 15,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 55,
+    "project_status": null
+  },
+  {
+    "number": 172,
+    "title": "ADM-2: Content moderation queue",
+    "body": "Content moderation queue for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:admin"
+      },
+      {
+        "name": "priority:P0"
+      },
+      {
+        "name": "status:in-progress"
+      }
+    ],
+    "milestone": {
+      "title": "M4 \u00b7 Platform"
+    },
+    "assignees": [
+      {
+        "login": "alex"
+      }
+    ],
+    "comments": 2,
+    "pull_request": null,
+    "metrics": {
+      "loc": 1363,
+      "tests": 20,
+      "failing": 0
+    },
+    "days_in_status": 39,
+    "project_status": null
+  },
+  {
+    "number": 173,
+    "title": "ADM-3: Trail data corrections",
+    "body": "Trail data corrections for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:admin"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M4 \u00b7 Platform"
+    },
+    "assignees": [],
+    "comments": 18,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 9,
+    "project_status": null
+  },
+  {
+    "number": 174,
+    "title": "ADM-4: Usage dashboard",
+    "body": "Usage dashboard for Trailmate. Done when it works on web and mobile and has tests.\n\nRelated: MAP-4",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:admin"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M4 \u00b7 Platform"
+    },
+    "assignees": [],
+    "comments": 15,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 19,
+    "project_status": null
+  },
+  {
+    "number": 175,
+    "title": "ADM-5: Feature flags",
+    "body": "Feature flags for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:admin"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M4 \u00b7 Platform"
+    },
+    "assignees": [],
+    "comments": 17,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 13,
+    "project_status": null
+  },
+  {
+    "number": 176,
+    "title": "API-1: Public trails API",
+    "body": "Public trails API for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:api"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": null,
+    "assignees": [],
+    "comments": 2,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 53,
+    "project_status": null
+  },
+  {
+    "number": 177,
+    "title": "API-2: API keys for partners",
+    "body": "API keys for partners for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "closed",
+    "labels": [
+      {
+        "name": "module:api"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M4 \u00b7 Platform"
+    },
+    "assignees": [
+      {
+        "login": "sam"
+      }
+    ],
+    "comments": 16,
+    "pull_request": {
+      "number": 628,
+      "state": "closed",
+      "merged": true,
+      "additions": 1013,
+      "deletions": 19
+    },
+    "metrics": {
+      "loc": 1013,
+      "tests": 79,
+      "failing": 0
+    },
+    "days_in_status": 17,
+    "project_status": null
+  },
+  {
+    "number": 178,
+    "title": "API-3: Rate limiting",
+    "body": "Rate limiting for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:api"
+      },
+      {
+        "name": "priority:P0"
+      }
+    ],
+    "milestone": {
+      "title": "M4 \u00b7 Platform"
+    },
+    "assignees": [],
+    "comments": 3,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 46,
+    "project_status": null
+  },
+  {
+    "number": 179,
+    "title": "API-4: Webhooks for trip events",
+    "body": "Webhooks for trip events for Trailmate. Done when it works on web and mobile and has tests.",
+    "state": "open",
+    "labels": [
+      {
+        "name": "module:api"
+      },
+      {
+        "name": "priority:P1"
+      }
+    ],
+    "milestone": {
+      "title": "M4 \u00b7 Platform"
+    },
+    "assignees": [],
+    "comments": 5,
+    "pull_request": null,
+    "metrics": {
+      "loc": 0,
+      "tests": 0,
+      "failing": 0
+    },
+    "days_in_status": 1,
+    "project_status": null
+  }
+]

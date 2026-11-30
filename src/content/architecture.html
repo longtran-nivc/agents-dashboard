@@ -1,0 +1,162 @@
+
+  <div>
+    <div class="eyebrow" style="margin-bottom:8px">Architecture · what this app is built on</div>
+    <h1>Built on React Three Fiber inside a React shell</h1>
+    <p style="margin-top:10px">Now that the graph is 3D with switchable perspectives, the engine needs a real 3D scene: a camera you can tween between angles, nodes that fly to new cluster positions when you change "Group by", bloom glow, and fast picking. React Three Fiber gives you Three.js as React components, d3-force-3d computes a clustered layout per grouping, and the postprocessing library adds the glow. To get a working prototype in days instead of weeks, start with react-force-graph-3d, which bundles all of this with fewer knobs.</p>
+  </div>
+
+  <section>
+    <h2>Shortlist</h2>
+    <div class="pick">
+      <div class="win"><small>Pick · production</small><b>React Three Fiber + d3-force-3d</b><p>Full control: per-grouping cluster forces, camera tweens between perspectives (drei <code>CameraControls</code>), instanced meshes for thousands of nodes, bloom via <code>@react-three/postprocessing</code>, HTML labels via drei <code>Html</code>.</p></div>
+      <div><small>Pick · fast prototype</small><b>react-force-graph-3d</b><p>Three.js force graph with link particles, node click, <code>cameraPosition()</code> tweening and custom forces out of the box. Quickest path to this mockup; gets harder once you want precise labels and custom transitions.</p></div>
+      <div><small>2D fallback</small><b>Sigma.js + Graphology</b><p>Best if you ever need a flat, very large (10k+) view or a lower-power mode. Not 3D, so perspectives would become animated 2D re-layouts.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Graph libraries compared</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Library</th><th>3D</th><th>Perspective switching</th><th>Scale</th><th>Futuristic look</th><th>Effort</th><th>Trade-off</th></tr></thead>
+      <tbody>
+        <tr class="rec"><td>React Three Fiber + d3-force-3d</td><td>Native</td><td>Full control: tween camera and node positions</td><td class="score">●●●●●</td><td class="score">●●●●●</td><td>High</td><td>You build picking, labels and layout yourself, though drei covers most of it.</td></tr>
+        <tr class="rec"><td>react-force-graph-3d / 3d-force-graph</td><td>Native</td><td>Camera tween built in; re-layout via custom forces</td><td class="score">●●●●○</td><td class="score">●●●●●</td><td>Low</td><td>Fastest to ship. Labels, cluster halos and choreographed transitions take workarounds.</td></tr>
+        <tr><td>Babylon.js</td><td>Native</td><td>Full control, strong animation system</td><td class="score">●●●●●</td><td class="score">●●●●●</td><td>High</td><td>Game-engine sized; no ready-made graph layout; smaller React ecosystem.</td></tr>
+        <tr><td>AntV G6 v5</td><td>Plugin (3D extension)</td><td>Combos and layouts in 2D; 3D is newer</td><td class="score">●●●●○</td><td class="score">●●●●○</td><td>Medium</td><td>3D support is less mature than its 2D side.</td></tr>
+        <tr><td>Sigma.js + Graphology</td><td>No</td><td>Animated 2D re-layout only</td><td class="score">●●●●●</td><td class="score">●●●●○</td><td>Medium</td><td>Excellent 2D performance; cannot rotate.</td></tr>
+        <tr><td>Cytoscape.js</td><td>No</td><td>Compound nodes, animated layouts</td><td class="score">●●●○○</td><td class="score">●●○○○</td><td>Low</td><td>Looks like a diagram, not a neural net.</td></tr>
+        <tr><td>Canvas + custom projection (early mockup)</td><td>Projected</td><td>Hand-coded</td><td class="score">●●○○○</td><td class="score">●●●○○</td><td>Medium</td><td>No dependencies and fine for ~200 nodes. No real lighting, bloom or GPU instancing.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>How perspectives work</h2>
+    <p>Each "Group by" option is one perspective: a set of cluster centres plus a saved camera angle. Switching computes the new cluster targets, then tweens the camera's orbit angle and every node's position together over about two seconds, staggered slightly so the graph appears to rotate and reassemble. In React Three Fiber this is a <code>useFrame</code> loop over an instanced mesh; in react-force-graph-3d it is a per-grouping <code>forceX/Y/Z</code> toward the cluster centre plus <code>cameraPosition(pos, lookAt, 1900)</code>.</p>
+  </section>
+
+  <section>
+    <h2>Works with any GitHub repository</h2>
+    <p>Nothing in the graph is specific to one project. An adapter turns any repository's issues into nodes using one small config file, so the same app runs on a product backlog, a client project or an open-source repo, each with its own statuses, labels, milestones and ID styles. Add yours with the Connect repo button.</p>
+    <div class="layers" style="margin-top:12px">
+      <div class="layer"><h3>1 · Node identity</h3><ul><li>Every open or closed issue becomes a node</li><li>Optional <code>key.pattern</code> pulls a spec ID from the title (<code>PAY-3: …</code>); otherwise the key is <code>#number</code></li><li>Issue body is shown as the spec or description</li></ul></div>
+      <div class="layer"><h3>2 · Status → colour</h3><ul><li><code>derived</code>: from the issue and its linked PR (open PR = review, merged = done), no setup needed</li><li><code>project:Status</code>: any GitHub Projects v2 single-select field, any number of columns</li><li>Each status maps to one of four stages (backlog, progress, review, done) so stats and the live feed stay generic</li></ul></div>
+      <div class="layer"><h3>3 · Group-by perspectives</h3><ul><li>Every dimension in the config becomes a perspective with its own camera angle</li><li>Sources: <code>status</code>, <code>milestone</code>, <code>assignee</code>, or any label prefix like <code>label:area</code>, <code>label:module</code>, <code>label:type</code></li><li>Setup auto-detects label prefixes and suggests dimensions</li></ul></div>
+      <div class="layer"><h3>4 · Links between nodes</h3><ul><li><code>body-references</code>: <code>#123</code> or spec keys mentioned in an issue</li><li>GitHub sub-issues and "tracked by" relations (via GraphQL)</li><li><code>strand:&lt;dimension&gt;</code>: thin threads joining issues of the same module or area</li></ul></div>
+      <div class="layer"><h3>5 · Metrics</h3><ul><li>Lines of code: PR additions, or a <code>cloc</code>/<code>tokei</code> JSON artifact from CI</li><li>Tests: JUnit XML from the PR's check run</li><li>Aging: time since the last status change, from issue timeline or Projects field history</li></ul></div>
+      <div class="layer"><h3>6 · Multi-repo</h3><ul><li>One GitHub App installation per organisation; pick repos in setup</li><li>Config stored per repo, or committed as <code>.github/control-center.json</code></li><li>Later: several repos in one graph, with repo as another group-by</li></ul></div>
+    </div>
+  </section>
+
+  <section id="modelling">
+    <div class="eyebrow" style="margin-bottom:6px">Guide</div>
+    <h2>Modelling your GitHub issues for Mission Control</h2>
+    <p>Mission Control reads plain GitHub data, so there is nothing to install in the repo. Following these conventions makes every issue land in the right cluster, with the right colour, links and stats. Each rule is optional, and anything you skip simply falls back to a default.</p>
+
+    <div class="tbl" style="margin-top:14px"><table class="model">
+      <thead><tr><th>In GitHub</th><th>Convention</th><th>Shows up in Mission Control as</th><th>If missing</th></tr></thead>
+      <tbody>
+        <tr><td>Issue</td><td>One issue per feature or requirement a person can finish in roughly 1 to 10 days. Split bigger work into sub-issues.</td><td>One node</td><td>n/a</td></tr>
+        <tr><td>Title</td><td>Optional ID prefix: <code>PAY-3: Routing rules engine</code>. Set the pattern once in the config.</td><td>Node key and label</td><td>Key is <code>#123</code></td></tr>
+        <tr><td>Body</td><td>First paragraph is the spec or user story. Add acceptance criteria below. End with <code>Related: #141, PAY-4</code>.</td><td>Inspector spec text, plus links between nodes</td><td>“No description”, no links</td></tr>
+        <tr><td>Labels</td><td><code>prefix:value</code>, one value per prefix: <code>module:payments</code>, <code>type:bug</code>, <code>priority:P0</code></td><td>Group-by perspectives, filters, node size (priority)</td><td>Grouped under “none”</td></tr>
+        <tr><td>Milestone</td><td>One per release or phase: <code>M1 · Payments core</code>, <code>v2.4</code></td><td>Milestone perspective and progress bars</td><td>“No milestone”</td></tr>
+        <tr><td>Assignee</td><td>The first assignee is the owner. Add reviewers on the PR, not the issue.</td><td>Assignee perspective, live feed</td><td>“Unassigned”</td></tr>
+        <tr><td>Status</td><td>Option A: let it be derived (assigned = in progress, open PR = review, merged = done). Option B: a GitHub Projects v2 single-select field called <code>Status</code>.</td><td>Node colour and Status perspective</td><td>Backlog</td></tr>
+        <tr><td>Linked PR</td><td>Put <code>Closes #123</code> in the PR description, or link it from the issue's Development panel.</td><td>PR link (opens on GitHub), lines of code, review state, checks</td><td>No PR data</td></tr>
+        <tr><td>Sub-issues</td><td>Use GitHub sub-issues for task breakdown under a feature issue</td><td>Links to the parent node</td><td>No hierarchy</td></tr>
+        <tr><td>CI artifacts</td><td>Upload <code>junit.xml</code> and a <code>cloc --json</code> report on each PR (planned)</td><td>Test counts, failing-test ring, lines of code</td><td>PR additions used for size, no test stats</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="model-grid">
+      <div class="layer">
+        <h3>Recommended label set</h3>
+        <p class="note" style="margin-bottom:8px">Create once per repo. Colours are only for GitHub; Mission Control colours by status.</p>
+<pre class="codeblk"># where the work lives (becomes the primary group)
+gh label create "module:payments"      --color 38C6FF
+gh label create "module:subscriptions" --color 38C6FF
+# what kind of work
+gh label create "type:feature" --color 47E0A0
+gh label create "type:bug"     --color FF5C7A
+gh label create "type:chore"   --color 7D8DB0
+# how urgent (order is set in the config)
+gh label create "priority:P0" --color FFB547
+gh label create "priority:P1" --color FFD58A
+gh label create "priority:P2" --color C9D3E6</pre>
+      </div>
+      <div class="layer">
+        <h3>Example issue</h3>
+        <div class="gh-issue">
+          <div class="gh-t"><b>PAY-3: Routing rules engine</b> <span class="mono pr-dim">#103</span></div>
+          <div class="gh-meta"><span class="gh-lb">module:payments</span><span class="gh-lb">type:feature</span><span class="gh-lb">priority:P0</span><span class="gh-ms">M1 · Payments core</span><span class="gh-as">@khoa</span></div>
+<pre class="codeblk">Route by amount, currency, BIN/issuer, country,
+product, campaign, MID load and rolling approval
+rate. Weighted load balancing. Rules ordered
+and testable.
+
+### Acceptance criteria
+- [ ] Rule change is versioned and can be rolled back
+- [ ] Decision log searchable in under 2 s
+
+Related: PAY-2, PAY-5, PAY-6</pre>
+        </div>
+      </div>
+      <div class="layer">
+        <h3>Issue template</h3>
+        <p class="note" style="margin-bottom:8px">Save as <code>.github/ISSUE_TEMPLATE/feature.yml</code> so new issues follow the model.</p>
+<pre class="codeblk">name: Feature
+description: One feature or requirement
+title: "KEY-n: "
+labels: ["type:feature"]
+body:
+  - type: textarea
+    id: spec
+    attributes: { label: Spec, description: What it does and why }
+    validations: { required: true }
+  - type: textarea
+    id: ac
+    attributes: { label: Acceptance criteria }
+  - type: input
+    id: related
+    attributes:
+      label: Related
+      placeholder: "Related: #141, PAY-4"
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: [P0, P1, P2]</pre>
+      </div>
+      <div class="layer">
+        <h3>Pull request convention</h3>
+        <ul>
+          <li>Branch: <code>&lt;assignee&gt;/&lt;key&gt;-short-name</code>, e.g. <code>khoa/pay-3-routing-rules</code></li>
+          <li>PR description starts with <code>Closes #103</code> so GitHub links it and closes the issue on merge</li>
+          <li>One PR per issue where possible. If a PR covers several issues, list each <code>Closes</code> line</li>
+          <li>CI uploads <code>junit.xml</code> and <code>cloc.json</code> as artifacts named exactly that</li>
+          <li>Draft PRs count as in progress; ready-for-review PRs count as in review</li>
+        </ul>
+        <h3 style="margin-top:14px">Do and don't</h3>
+        <ul>
+          <li>Do keep one value per label prefix. Two <code>module:</code> labels put the node in the first one only</li>
+          <li>Do close duplicates as “not planned”. They're hidden, not counted as done</li>
+          <li>Don't track epics as normal issues. Use a milestone, or a parent issue with GitHub sub-issues</li>
+          <li>Don't change status by label if you use a Projects board. Pick one source of truth in the config</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Rest of the stack</h2>
+    <div class="layers">
+      <div class="layer"><h3>App shell</h3><ul><li>React + TypeScript + Vite</li><li>Tailwind CSS with shadcn/ui (Radix) for panels, sheets, command palette</li><li>Motion (Framer Motion) for panel and number transitions</li><li>TanStack Query for GitHub data caching</li></ul></div>
+      <div class="layer"><h3>Side-panel charts</h3><ul><li>Apache ECharts: dark themes, sparklines, gauges, aging heatmaps, good performance</li><li>Alternative: visx (D3 primitives in React) for fully bespoke charts</li><li>Recharts if you want the simplest option</li></ul></div>
+      <div class="layer"><h3>GitHub data</h3><ul><li>GitHub GraphQL API via Octokit: issues, linked PRs, labels, timelines in one query</li><li>Status from a GitHub Projects v2 field, or derived from issue + PR state (set per repo in the config)</li><li>Webhooks (issues, pull_request, check_run) push live changes over SSE</li></ul></div>
+      <div class="layer"><h3>Code and test stats</h3><ul><li>Lines of code: <code>cloc</code> or <code>tokei</code> in CI, posted as a JSON artifact per merge</li><li>Test cases: JUnit XML from CI, or the Codecov API for coverage</li><li>Aging: computed from issue <code>createdAt</code> and status-change timeline events</li></ul></div>
+      <div class="layer"><h3>Backend (thin)</h3><ul><li>Small Node service (Hono) in <code>server/</code>: reads GitHub GraphQL with a server-side token</li><li>Caches each repo for 60 s to stay well inside API rate limits</li><li>Next: GitHub App auth and a webhook receiver for instant updates</li></ul></div>
+      <div class="layer"><h3>Spec-style conventions (optional)</h3><ul><li>One issue per requirement ID (PAY-1, SUB-3…), title prefixed with the ID</li><li>Labels: <code>module:payments</code>, <code>priority:P0</code>; milestones M1 to M4</li><li>"Related: PAY-4" in the body becomes a graph edge</li></ul></div>
+    </div>
+  </section>
+ 

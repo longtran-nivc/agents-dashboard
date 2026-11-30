@@ -1,0 +1,1788 @@
+[
+ {
+  "number": 101,
+  "title": "CAT-1: Product page redesign",
+  "body": "Product page redesign. Acceptance criteria are in the spec; keep it accessible and covered by tests.",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:catalog"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": {
+   "title": "M1 \u00b7 Storefront"
+  },
+  "assignees": [
+   {
+    "login": "ana"
+   }
+  ],
+  "comments": 18,
+  "pull_request": {
+   "number": 501,
+   "state": "open",
+   "merged": false,
+   "draft": true,
+   "additions": 598,
+   "deletions": 3
+  },
+  "metrics": {
+   "loc": 598,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 8,
+  "project_status": null
+ },
+ {
+  "number": 102,
+  "title": "CAT-2: Variant picker (size, colour)",
+  "body": "Variant picker (size, colour). Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: CAT-1",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "module:catalog"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": {
+   "title": "M1 \u00b7 Storefront"
+  },
+  "assignees": [
+   {
+    "login": "ana"
+   }
+  ],
+  "comments": 1,
+  "pull_request": {
+   "number": 502,
+   "state": "closed",
+   "merged": true,
+   "additions": 2076,
+   "deletions": 40
+  },
+  "metrics": {
+   "loc": 2076,
+   "tests": 63,
+   "failing": 0
+  },
+  "days_in_status": 16,
+  "project_status": null
+ },
+ {
+  "number": 103,
+  "title": "CAT-3: Bulk import from CSV",
+  "body": "Bulk import from CSV. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: CAT-2",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "module:catalog"
+   },
+   {
+    "name": "priority:P1"
+   }
+  ],
+  "milestone": {
+   "title": "M1 \u00b7 Storefront"
+  },
+  "assignees": [
+   {
+    "login": "eli"
+   }
+  ],
+  "comments": 17,
+  "pull_request": {
+   "number": 503,
+   "state": "closed",
+   "merged": true,
+   "additions": 553,
+   "deletions": 208
+  },
+  "metrics": {
+   "loc": 553,
+   "tests": 83,
+   "failing": 0
+  },
+  "days_in_status": 18,
+  "project_status": null
+ },
+ {
+  "number": 104,
+  "title": "CAT-4: Product bundles",
+  "body": "Product bundles. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: CAT-3",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:catalog"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": {
+   "title": "M1 \u00b7 Storefront"
+  },
+  "assignees": [
+   {
+    "login": "ana"
+   }
+  ],
+  "comments": 3,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 25,
+  "project_status": null
+ },
+ {
+  "number": 105,
+  "title": "CAT-5: Back-in-stock alerts",
+  "body": "Back-in-stock alerts. Acceptance criteria are in the spec; keep it accessible and covered by tests.",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:catalog"
+   },
+   {
+    "name": "priority:P1"
+   },
+   {
+    "name": "agent:fy"
+   },
+   {
+    "name": "agent-state:blocked"
+   }
+  ],
+  "milestone": {
+   "title": "M1 \u00b7 Storefront"
+  },
+  "assignees": [
+   {
+    "login": "ana"
+   }
+  ],
+  "comments": 10,
+  "pull_request": {
+   "number": 505,
+   "state": "open",
+   "merged": false,
+   "additions": 444,
+   "deletions": 132
+  },
+  "metrics": {
+   "loc": 444,
+   "tests": 47,
+   "failing": 0
+  },
+  "days_in_status": 60,
+  "project_status": null
+ },
+ {
+  "number": 106,
+  "title": "CAT-6: Image zoom and gallery",
+  "body": "Image zoom and gallery. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: CAT-5",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "module:catalog"
+   },
+   {
+    "name": "priority:P1"
+   }
+  ],
+  "milestone": {
+   "title": "M1 \u00b7 Storefront"
+  },
+  "assignees": [
+   {
+    "login": "chen"
+   }
+  ],
+  "comments": 15,
+  "pull_request": {
+   "number": 506,
+   "state": "closed",
+   "merged": true,
+   "additions": 1317,
+   "deletions": 129
+  },
+  "metrics": {
+   "loc": 1317,
+   "tests": 33,
+   "failing": 0
+  },
+  "days_in_status": 44,
+  "project_status": null
+ },
+ {
+  "number": 107,
+  "title": "SRC-1: Typo-tolerant search",
+  "body": "Typo-tolerant search. Acceptance criteria are in the spec; keep it accessible and covered by tests.",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "module:search"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": {
+   "title": "M1 \u00b7 Storefront"
+  },
+  "assignees": [
+   {
+    "login": "ana"
+   }
+  ],
+  "comments": 10,
+  "pull_request": {
+   "number": 507,
+   "state": "closed",
+   "merged": true,
+   "additions": 783,
+   "deletions": 219
+  },
+  "metrics": {
+   "loc": 783,
+   "tests": 75,
+   "failing": 0
+  },
+  "days_in_status": 20,
+  "project_status": null
+ },
+ {
+  "number": 108,
+  "title": "SRC-2: Faceted filters",
+  "body": "Faceted filters. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: SRC-1\n\nDepends on CAT-1",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "module:search"
+   },
+   {
+    "name": "priority:P1"
+   }
+  ],
+  "milestone": {
+   "title": "M1 \u00b7 Storefront"
+  },
+  "assignees": [
+   {
+    "login": "ana"
+   }
+  ],
+  "comments": 15,
+  "pull_request": {
+   "number": 508,
+   "state": "closed",
+   "merged": true,
+   "additions": 2585,
+   "deletions": 165
+  },
+  "metrics": {
+   "loc": 2585,
+   "tests": 83,
+   "failing": 0
+  },
+  "days_in_status": 59,
+  "project_status": null
+ },
+ {
+  "number": 109,
+  "title": "SRC-3: Search suggestions",
+  "body": "Search suggestions. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: SRC-2",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:search"
+   },
+   {
+    "name": "priority:P0"
+   },
+   {
+    "name": "agent:cy"
+   },
+   {
+    "name": "agent-state:fixing"
+   },
+   {
+    "name": "review:spec:pass"
+   },
+   {
+    "name": "review:ui:pass"
+   },
+   {
+    "name": "review:code:fail"
+   }
+  ],
+  "milestone": {
+   "title": "M1 \u00b7 Storefront"
+  },
+  "assignees": [],
+  "comments": 2,
+  "pull_request": {
+   "number": 509,
+   "state": "open",
+   "merged": false,
+   "additions": 640,
+   "deletions": 40
+  },
+  "metrics": {
+   "loc": 640,
+   "tests": 24,
+   "failing": 0
+  },
+  "days_in_status": 8,
+  "project_status": null
+ },
+ {
+  "number": 110,
+  "title": "SRC-4: Synonyms admin",
+  "body": "Synonyms admin. Acceptance criteria are in the spec; keep it accessible and covered by tests.",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "module:search"
+   },
+   {
+    "name": "priority:P1"
+   }
+  ],
+  "milestone": {
+   "title": "M1 \u00b7 Storefront"
+  },
+  "assignees": [
+   {
+    "login": "eli"
+   }
+  ],
+  "comments": 14,
+  "pull_request": {
+   "number": 510,
+   "state": "closed",
+   "merged": true,
+   "additions": 2125,
+   "deletions": 202
+  },
+  "metrics": {
+   "loc": 2125,
+   "tests": 46,
+   "failing": 0
+  },
+  "days_in_status": 46,
+  "project_status": null
+ },
+ {
+  "number": 111,
+  "title": "SRC-5: Zero-results recovery",
+  "body": "Zero-results recovery. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: SRC-4",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:search"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": {
+   "title": "M1 \u00b7 Storefront"
+  },
+  "assignees": [],
+  "comments": 4,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 32,
+  "project_status": null
+ },
+ {
+  "number": 112,
+  "title": "CRT-1: Persistent cart across devices",
+  "body": "Persistent cart across devices. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nDepends on ACC-1",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:cart"
+   },
+   {
+    "name": "priority:P2"
+   }
+  ],
+  "milestone": {
+   "title": "M2 \u00b7 Checkout & payments"
+  },
+  "assignees": [
+   {
+    "login": "dara"
+   }
+  ],
+  "comments": 8,
+  "pull_request": {
+   "number": 512,
+   "state": "open",
+   "merged": false,
+   "draft": true,
+   "additions": 509,
+   "deletions": 3
+  },
+  "metrics": {
+   "loc": 509,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 18,
+  "project_status": null
+ },
+ {
+  "number": 113,
+  "title": "CRT-2: Save for later",
+  "body": "Save for later. Acceptance criteria are in the spec; keep it accessible and covered by tests.",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "module:cart"
+   },
+   {
+    "name": "priority:P2"
+   }
+  ],
+  "milestone": {
+   "title": "M2 \u00b7 Checkout & payments"
+  },
+  "assignees": [
+   {
+    "login": "chen"
+   }
+  ],
+  "comments": 5,
+  "pull_request": {
+   "number": 513,
+   "state": "closed",
+   "merged": true,
+   "additions": 2001,
+   "deletions": 199
+  },
+  "metrics": {
+   "loc": 2001,
+   "tests": 55,
+   "failing": 0
+  },
+  "days_in_status": 20,
+  "project_status": null
+ },
+ {
+  "number": 114,
+  "title": "CRT-3: Cart upsell slot",
+  "body": "Cart upsell slot. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: CRT-2",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:cart"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": {
+   "title": "M2 \u00b7 Checkout & payments"
+  },
+  "assignees": [],
+  "comments": 8,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 37,
+  "project_status": null
+ },
+ {
+  "number": 115,
+  "title": "CRT-4: Gift wrapping option",
+  "body": "Gift wrapping option. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: CRT-3",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:cart"
+   },
+   {
+    "name": "priority:P1"
+   }
+  ],
+  "milestone": {
+   "title": "M2 \u00b7 Checkout & payments"
+  },
+  "assignees": [],
+  "comments": 4,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 66,
+  "project_status": null
+ },
+ {
+  "number": 116,
+  "title": "CRT-5: Mini-cart drawer",
+  "body": "Mini-cart drawer. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: CRT-4",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "module:cart"
+   },
+   {
+    "name": "priority:P1"
+   }
+  ],
+  "milestone": {
+   "title": "M2 \u00b7 Checkout & payments"
+  },
+  "assignees": [
+   {
+    "login": "ana"
+   }
+  ],
+  "comments": 15,
+  "pull_request": {
+   "number": 516,
+   "state": "closed",
+   "merged": true,
+   "additions": 2170,
+   "deletions": 205
+  },
+  "metrics": {
+   "loc": 2170,
+   "tests": 81,
+   "failing": 0
+  },
+  "days_in_status": 52,
+  "project_status": null
+ },
+ {
+  "number": 117,
+  "title": "CHK-1: One-page checkout",
+  "body": "One-page checkout. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nDepends on PAY-1",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:checkout"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": {
+   "title": "M2 \u00b7 Checkout & payments"
+  },
+  "assignees": [],
+  "comments": 5,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 15,
+  "project_status": null
+ },
+ {
+  "number": 118,
+  "title": "CHK-2: Address autocomplete",
+  "body": "Address autocomplete. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: CHK-1",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:checkout"
+   },
+   {
+    "name": "priority:P0"
+   },
+   {
+    "name": "agent:ada"
+   },
+   {
+    "name": "agent-state:working"
+   }
+  ],
+  "milestone": {
+   "title": "M2 \u00b7 Checkout & payments"
+  },
+  "assignees": [],
+  "comments": 3,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 47,
+  "project_status": null
+ },
+ {
+  "number": 119,
+  "title": "CHK-3: Guest checkout",
+  "body": "Guest checkout. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nDepends on ACC-1",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:checkout"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": {
+   "title": "M2 \u00b7 Checkout & payments"
+  },
+  "assignees": [
+   {
+    "login": "ben"
+   }
+  ],
+  "comments": 3,
+  "pull_request": {
+   "number": 519,
+   "state": "open",
+   "merged": false,
+   "additions": 1741,
+   "deletions": 93
+  },
+  "metrics": {
+   "loc": 1741,
+   "tests": 17,
+   "failing": 0
+  },
+  "days_in_status": 63,
+  "project_status": null
+ },
+ {
+  "number": 120,
+  "title": "CHK-4: Promo codes at checkout",
+  "body": "Promo codes at checkout. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: CHK-3",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "module:checkout"
+   },
+   {
+    "name": "priority:P1"
+   }
+  ],
+  "milestone": {
+   "title": "M2 \u00b7 Checkout & payments"
+  },
+  "assignees": [
+   {
+    "login": "dara"
+   }
+  ],
+  "comments": 8,
+  "pull_request": {
+   "number": 520,
+   "state": "closed",
+   "merged": true,
+   "additions": 1577,
+   "deletions": 78
+  },
+  "metrics": {
+   "loc": 1577,
+   "tests": 20,
+   "failing": 0
+  },
+  "days_in_status": 62,
+  "project_status": null
+ },
+ {
+  "number": 121,
+  "title": "CHK-5: Shipping ETA before payment",
+  "body": "Shipping ETA before payment. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: CHK-4",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "module:checkout"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": {
+   "title": "M2 \u00b7 Checkout & payments"
+  },
+  "assignees": [
+   {
+    "login": "ana"
+   }
+  ],
+  "comments": 0,
+  "pull_request": {
+   "number": 521,
+   "state": "closed",
+   "merged": true,
+   "additions": 1140,
+   "deletions": 190
+  },
+  "metrics": {
+   "loc": 1140,
+   "tests": 77,
+   "failing": 0
+  },
+  "days_in_status": 68,
+  "project_status": null
+ },
+ {
+  "number": 122,
+  "title": "CHK-6: Order notes",
+  "body": "Order notes. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: CHK-5",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:checkout"
+   },
+   {
+    "name": "priority:P1"
+   }
+  ],
+  "milestone": {
+   "title": "M2 \u00b7 Checkout & payments"
+  },
+  "assignees": [],
+  "comments": 16,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 47,
+  "project_status": null
+ },
+ {
+  "number": 123,
+  "title": "PAY-1: Card payments",
+  "body": "Card payments. Acceptance criteria are in the spec; keep it accessible and covered by tests.",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "module:payments"
+   },
+   {
+    "name": "priority:P1"
+   }
+  ],
+  "milestone": {
+   "title": "M2 \u00b7 Checkout & payments"
+  },
+  "assignees": [
+   {
+    "login": "ben"
+   }
+  ],
+  "comments": 7,
+  "pull_request": {
+   "number": 523,
+   "state": "closed",
+   "merged": true,
+   "additions": 2481,
+   "deletions": 262
+  },
+  "metrics": {
+   "loc": 2481,
+   "tests": 79,
+   "failing": 0
+  },
+  "days_in_status": 25,
+  "project_status": null
+ },
+ {
+  "number": 124,
+  "title": "PAY-2: Apple Pay and Google Pay",
+  "body": "Apple Pay and Google Pay. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: PAY-1",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "module:payments"
+   },
+   {
+    "name": "priority:P2"
+   }
+  ],
+  "milestone": {
+   "title": "M2 \u00b7 Checkout & payments"
+  },
+  "assignees": [
+   {
+    "login": "ben"
+   }
+  ],
+  "comments": 0,
+  "pull_request": {
+   "number": 524,
+   "state": "closed",
+   "merged": true,
+   "additions": 1118,
+   "deletions": 257
+  },
+  "metrics": {
+   "loc": 1118,
+   "tests": 76,
+   "failing": 0
+  },
+  "days_in_status": 36,
+  "project_status": null
+ },
+ {
+  "number": 125,
+  "title": "PAY-3: Refunds from admin",
+  "body": "Refunds from admin. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: PAY-2\n\nDepends on ADM-1",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:payments"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": null,
+  "assignees": [
+   {
+    "login": "eli"
+   }
+  ],
+  "comments": 11,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 47,
+  "project_status": null
+ },
+ {
+  "number": 126,
+  "title": "PAY-4: 3-D Secure challenge flow",
+  "body": "3-D Secure challenge flow. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: PAY-3",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:payments"
+   },
+   {
+    "name": "priority:P0"
+   },
+   {
+    "name": "agent:bo"
+   },
+   {
+    "name": "agent-state:reviewing"
+   },
+   {
+    "name": "review:spec:pass"
+   },
+   {
+    "name": "review:ui:running"
+   },
+   {
+    "name": "review:code:pass"
+   }
+  ],
+  "milestone": {
+   "title": "M2 \u00b7 Checkout & payments"
+  },
+  "assignees": [],
+  "comments": 15,
+  "pull_request": {
+   "number": 526,
+   "state": "open",
+   "merged": false,
+   "additions": 640,
+   "deletions": 40
+  },
+  "metrics": {
+   "loc": 640,
+   "tests": 24,
+   "failing": 0
+  },
+  "days_in_status": 1,
+  "project_status": null
+ },
+ {
+  "number": 127,
+  "title": "PAY-5: Saved cards",
+  "body": "Saved cards. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: PAY-4",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:payments"
+   },
+   {
+    "name": "priority:P1"
+   }
+  ],
+  "milestone": {
+   "title": "M2 \u00b7 Checkout & payments"
+  },
+  "assignees": [
+   {
+    "login": "ana"
+   }
+  ],
+  "comments": 6,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 62,
+  "project_status": null
+ },
+ {
+  "number": 128,
+  "title": "PAY-6: Payment retries",
+  "body": "Payment retries. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: PAY-5",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "module:payments"
+   },
+   {
+    "name": "priority:P1"
+   }
+  ],
+  "milestone": null,
+  "assignees": [
+   {
+    "login": "chen"
+   }
+  ],
+  "comments": 5,
+  "pull_request": {
+   "number": 528,
+   "state": "closed",
+   "merged": true,
+   "additions": 655,
+   "deletions": 242
+  },
+  "metrics": {
+   "loc": 655,
+   "tests": 60,
+   "failing": 0
+  },
+  "days_in_status": 22,
+  "project_status": null
+ },
+ {
+  "number": 129,
+  "title": "ACC-1: Sign up and sign in",
+  "body": "Sign up and sign in. Acceptance criteria are in the spec; keep it accessible and covered by tests.",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "module:accounts"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": {
+   "title": "M3 \u00b7 Accounts & orders"
+  },
+  "assignees": [
+   {
+    "login": "eli"
+   }
+  ],
+  "comments": 11,
+  "pull_request": {
+   "number": 529,
+   "state": "closed",
+   "merged": true,
+   "additions": 2206,
+   "deletions": 247
+  },
+  "metrics": {
+   "loc": 2206,
+   "tests": 28,
+   "failing": 0
+  },
+  "days_in_status": 20,
+  "project_status": null
+ },
+ {
+  "number": 130,
+  "title": "ACC-2: Passwordless email login",
+  "body": "Passwordless email login. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: ACC-1",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:accounts"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": null,
+  "assignees": [],
+  "comments": 3,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 68,
+  "project_status": null
+ },
+ {
+  "number": 131,
+  "title": "ACC-3: Address book",
+  "body": "Address book. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: ACC-2",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:accounts"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": {
+   "title": "M3 \u00b7 Accounts & orders"
+  },
+  "assignees": [
+   {
+    "login": "ben"
+   }
+  ],
+  "comments": 18,
+  "pull_request": {
+   "number": 531,
+   "state": "open",
+   "merged": false,
+   "additions": 1064,
+   "deletions": 59
+  },
+  "metrics": {
+   "loc": 1064,
+   "tests": 9,
+   "failing": 0
+  },
+  "days_in_status": 42,
+  "project_status": null
+ },
+ {
+  "number": 132,
+  "title": "ACC-4: Wishlist",
+  "body": "Wishlist. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: ACC-3",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:accounts"
+   },
+   {
+    "name": "priority:P1"
+   }
+  ],
+  "milestone": {
+   "title": "M3 \u00b7 Accounts & orders"
+  },
+  "assignees": [],
+  "comments": 11,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 59,
+  "project_status": null
+ },
+ {
+  "number": 133,
+  "title": "ACC-5: Account deletion (GDPR)",
+  "body": "Account deletion (GDPR). Acceptance criteria are in the spec; keep it accessible and covered by tests.",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:accounts"
+   },
+   {
+    "name": "priority:P2"
+   }
+  ],
+  "milestone": {
+   "title": "M3 \u00b7 Accounts & orders"
+  },
+  "assignees": [
+   {
+    "login": "eli"
+   }
+  ],
+  "comments": 17,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 20,
+  "project_status": null
+ },
+ {
+  "number": 134,
+  "title": "ORD-1: Order history",
+  "body": "Order history. Acceptance criteria are in the spec; keep it accessible and covered by tests.",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:orders"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": {
+   "title": "M3 \u00b7 Accounts & orders"
+  },
+  "assignees": [],
+  "comments": 5,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 1,
+  "project_status": null
+ },
+ {
+  "number": 135,
+  "title": "ORD-2: Order tracking page",
+  "body": "Order tracking page. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: ORD-1\n\nDepends on SHP-1",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:orders"
+   },
+   {
+    "name": "priority:P0"
+   },
+   {
+    "name": "agent:di"
+   },
+   {
+    "name": "agent-state:needs-you"
+   }
+  ],
+  "milestone": {
+   "title": "M3 \u00b7 Accounts & orders"
+  },
+  "assignees": [
+   {
+    "login": "ben"
+   }
+  ],
+  "comments": 16,
+  "pull_request": {
+   "number": 535,
+   "state": "open",
+   "merged": false,
+   "additions": 2139,
+   "deletions": 147
+  },
+  "metrics": {
+   "loc": 2139,
+   "tests": 47,
+   "failing": 0
+  },
+  "days_in_status": 62,
+  "project_status": null
+ },
+ {
+  "number": 136,
+  "title": "ORD-3: Returns and exchanges",
+  "body": "Returns and exchanges. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: ORD-2\n\nDepends on PAY-3",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:orders"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": {
+   "title": "M3 \u00b7 Accounts & orders"
+  },
+  "assignees": [
+   {
+    "login": "eli"
+   }
+  ],
+  "comments": 14,
+  "pull_request": {
+   "number": 536,
+   "state": "open",
+   "merged": false,
+   "additions": 432,
+   "deletions": 75
+  },
+  "metrics": {
+   "loc": 432,
+   "tests": 23,
+   "failing": 0
+  },
+  "days_in_status": 4,
+  "project_status": null
+ },
+ {
+  "number": 137,
+  "title": "ORD-4: Invoice PDFs",
+  "body": "Invoice PDFs. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: ORD-3",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:orders"
+   },
+   {
+    "name": "priority:P2"
+   }
+  ],
+  "milestone": {
+   "title": "M3 \u00b7 Accounts & orders"
+  },
+  "assignees": [
+   {
+    "login": "dara"
+   }
+  ],
+  "comments": 14,
+  "pull_request": {
+   "number": 537,
+   "state": "open",
+   "merged": false,
+   "additions": 1533,
+   "deletions": 160
+  },
+  "metrics": {
+   "loc": 1533,
+   "tests": 47,
+   "failing": 2
+  },
+  "days_in_status": 66,
+  "project_status": null
+ },
+ {
+  "number": 138,
+  "title": "ORD-5: Re-order in one click",
+  "body": "Re-order in one click. Acceptance criteria are in the spec; keep it accessible and covered by tests.",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:orders"
+   },
+   {
+    "name": "priority:P1"
+   }
+  ],
+  "milestone": {
+   "title": "M3 \u00b7 Accounts & orders"
+  },
+  "assignees": [],
+  "comments": 8,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 26,
+  "project_status": null
+ },
+ {
+  "number": 139,
+  "title": "SHP-1: Carrier rate shopping",
+  "body": "Carrier rate shopping. Acceptance criteria are in the spec; keep it accessible and covered by tests.",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:shipping"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": {
+   "title": "M3 \u00b7 Accounts & orders"
+  },
+  "assignees": [
+   {
+    "login": "ana"
+   }
+  ],
+  "comments": 13,
+  "pull_request": {
+   "number": 539,
+   "state": "open",
+   "merged": false,
+   "additions": 1807,
+   "deletions": 23
+  },
+  "metrics": {
+   "loc": 1807,
+   "tests": 36,
+   "failing": 0
+  },
+  "days_in_status": 10,
+  "project_status": null
+ },
+ {
+  "number": 140,
+  "title": "SHP-2: Split shipments",
+  "body": "Split shipments. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: SHP-1",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:shipping"
+   },
+   {
+    "name": "priority:P1"
+   },
+   {
+    "name": "agent:ed"
+   },
+   {
+    "name": "agent-state:ready"
+   },
+   {
+    "name": "review:spec:pass"
+   },
+   {
+    "name": "review:ui:pass"
+   },
+   {
+    "name": "review:code:pass"
+   }
+  ],
+  "milestone": {
+   "title": "M3 \u00b7 Accounts & orders"
+  },
+  "assignees": [],
+  "comments": 11,
+  "pull_request": {
+   "number": 540,
+   "state": "open",
+   "merged": false,
+   "additions": 640,
+   "deletions": 40
+  },
+  "metrics": {
+   "loc": 640,
+   "tests": 24,
+   "failing": 0
+  },
+  "days_in_status": 19,
+  "project_status": null
+ },
+ {
+  "number": 141,
+  "title": "SHP-3: Click and collect",
+  "body": "Click and collect. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: SHP-2",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:shipping"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": {
+   "title": "M3 \u00b7 Accounts & orders"
+  },
+  "assignees": [],
+  "comments": 3,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 51,
+  "project_status": null
+ },
+ {
+  "number": 142,
+  "title": "SHP-4: Label printing",
+  "body": "Label printing. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: SHP-3",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "module:shipping"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": {
+   "title": "M3 \u00b7 Accounts & orders"
+  },
+  "assignees": [
+   {
+    "login": "ben"
+   }
+  ],
+  "comments": 11,
+  "pull_request": {
+   "number": 542,
+   "state": "closed",
+   "merged": true,
+   "additions": 961,
+   "deletions": 268
+  },
+  "metrics": {
+   "loc": 961,
+   "tests": 65,
+   "failing": 0
+  },
+  "days_in_status": 41,
+  "project_status": null
+ },
+ {
+  "number": 143,
+  "title": "SHP-5: Delivery date picker",
+  "body": "Delivery date picker. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: SHP-4",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:shipping"
+   },
+   {
+    "name": "priority:P1"
+   }
+  ],
+  "milestone": {
+   "title": "M3 \u00b7 Accounts & orders"
+  },
+  "assignees": [],
+  "comments": 0,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 50,
+  "project_status": null
+ },
+ {
+  "number": 144,
+  "title": "REV-1: Star ratings and reviews",
+  "body": "Star ratings and reviews. Acceptance criteria are in the spec; keep it accessible and covered by tests.",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:reviews"
+   },
+   {
+    "name": "priority:P1"
+   }
+  ],
+  "milestone": {
+   "title": "M4 \u00b7 Growth"
+  },
+  "assignees": [],
+  "comments": 2,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 15,
+  "project_status": null
+ },
+ {
+  "number": 145,
+  "title": "REV-2: Photo reviews",
+  "body": "Photo reviews. Acceptance criteria are in the spec; keep it accessible and covered by tests.",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:reviews"
+   },
+   {
+    "name": "priority:P2"
+   },
+   {
+    "name": "mc:queued"
+   }
+  ],
+  "milestone": {
+   "title": "M4 \u00b7 Growth"
+  },
+  "assignees": [
+   {
+    "login": "ana"
+   }
+  ],
+  "comments": 4,
+  "pull_request": {
+   "number": 545,
+   "state": "open",
+   "merged": false,
+   "additions": 544,
+   "deletions": 15
+  },
+  "metrics": {
+   "loc": 544,
+   "tests": 24,
+   "failing": 0
+  },
+  "days_in_status": 55,
+  "project_status": null
+ },
+ {
+  "number": 146,
+  "title": "REV-3: Review moderation queue",
+  "body": "Review moderation queue. Acceptance criteria are in the spec; keep it accessible and covered by tests.",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:reviews"
+   },
+   {
+    "name": "priority:P1"
+   }
+  ],
+  "milestone": {
+   "title": "M4 \u00b7 Growth"
+  },
+  "assignees": [],
+  "comments": 17,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 66,
+  "project_status": null
+ },
+ {
+  "number": 147,
+  "title": "REV-4: Verified-buyer badge",
+  "body": "Verified-buyer badge. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: REV-3\n\nDepends on ORD-1",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:reviews"
+   },
+   {
+    "name": "priority:P2"
+   }
+  ],
+  "milestone": {
+   "title": "M4 \u00b7 Growth"
+  },
+  "assignees": [],
+  "comments": 5,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 55,
+  "project_status": null
+ },
+ {
+  "number": 148,
+  "title": "ADM-1: Role-based admin access",
+  "body": "Role-based admin access. Acceptance criteria are in the spec; keep it accessible and covered by tests.",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:admin"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": {
+   "title": "M4 \u00b7 Growth"
+  },
+  "assignees": [
+   {
+    "login": "ana"
+   }
+  ],
+  "comments": 7,
+  "pull_request": {
+   "number": 548,
+   "state": "open",
+   "merged": false,
+   "additions": 562,
+   "deletions": 26
+  },
+  "metrics": {
+   "loc": 562,
+   "tests": 59,
+   "failing": 0
+  },
+  "days_in_status": 9,
+  "project_status": null
+ },
+ {
+  "number": 149,
+  "title": "ADM-2: Audit log",
+  "body": "Audit log. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: ADM-1",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:admin"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": null,
+  "assignees": [],
+  "comments": 13,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 35,
+  "project_status": null
+ },
+ {
+  "number": 150,
+  "title": "ADM-3: Inventory dashboard",
+  "body": "Inventory dashboard. Acceptance criteria are in the spec; keep it accessible and covered by tests.",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:admin"
+   },
+   {
+    "name": "priority:P0"
+   },
+   {
+    "name": "mc:queued"
+   }
+  ],
+  "milestone": null,
+  "assignees": [],
+  "comments": 5,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 34,
+  "project_status": null
+ },
+ {
+  "number": 151,
+  "title": "ADM-4: Discount rules engine",
+  "body": "Discount rules engine. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: ADM-3",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:admin"
+   },
+   {
+    "name": "priority:P0"
+   }
+  ],
+  "milestone": {
+   "title": "M4 \u00b7 Growth"
+  },
+  "assignees": [],
+  "comments": 6,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 38,
+  "project_status": null
+ },
+ {
+  "number": 152,
+  "title": "ADM-5: Sales reports export",
+  "body": "Sales reports export. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: ADM-4",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:admin"
+   },
+   {
+    "name": "priority:P1"
+   }
+  ],
+  "milestone": {
+   "title": "M4 \u00b7 Growth"
+  },
+  "assignees": [],
+  "comments": 8,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 5,
+  "project_status": null
+ },
+ {
+  "number": 153,
+  "title": "ADM-6: Feature flags",
+  "body": "Feature flags. Acceptance criteria are in the spec; keep it accessible and covered by tests.\n\nRelated: ADM-5",
+  "state": "open",
+  "labels": [
+   {
+    "name": "module:admin"
+   },
+   {
+    "name": "priority:P2"
+   }
+  ],
+  "milestone": {
+   "title": "M4 \u00b7 Growth"
+  },
+  "assignees": [],
+  "comments": 15,
+  "pull_request": null,
+  "metrics": {
+   "loc": 0,
+   "tests": 0,
+   "failing": 0
+  },
+  "days_in_status": 32,
+  "project_status": null
+ }
+]

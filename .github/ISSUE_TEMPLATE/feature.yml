@@ -1,0 +1,30 @@
+name: Feature
+description: One feature or requirement, shown as one node in Mission Control
+title: "KEY-n: "
+labels: ["type:feature"]
+body:
+  - type: textarea
+    id: spec
+    attributes:
+      label: Spec
+      description: What it does and why. The first paragraph is shown in the Mission Control inspector.
+    validations:
+      required: true
+  - type: textarea
+    id: ac
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] 
+  - type: input
+    id: related
+    attributes:
+      label: Related
+      description: Other issues this connects to. Each one becomes a link in the graph.
+      placeholder: "Related: #141, PAY-4"
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: Also add the matching priority:P0/P1/P2 label.
+      options: [P0, P1, P2]
