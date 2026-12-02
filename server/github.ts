@@ -87,7 +87,7 @@ function mapIssue(n: IssueNode): RawIssue {
     state: n.state === 'OPEN' ? 'open' : 'closed',
     stateReason: n.stateReason ? (n.stateReason.toLowerCase() as RawIssue['stateReason']) : null,
     labels: n.labels.nodes, milestone: n.milestone, assignees: n.assignees.nodes, comments: n.comments.totalCount,
-    pull_request: pr ? { number: pr.number, state: pr.state === 'OPEN' ? 'open' : 'closed', merged: pr.merged, draft: pr.isDraft, additions: pr.additions, deletions: pr.deletions, url: pr.url } : null,
+    pull_request: pr ? { number: pr.number, state: pr.state === 'OPEN' ? 'open' : 'closed', merged: pr.merged, draft: pr.isDraft, additions: pr.additions, deletions: pr.deletions, url: pr.url, mergedAt: pr.mergedAt } : null,
     // Test counts come from CI artifacts (junit.xml); additions are a reasonable proxy for size until those are wired up.
     metrics: { loc: pr ? pr.additions : 0, tests: 0, failing: 0 },
     days_in_status: daysSince(since), project_status: proj?.name ?? null, parent: n.parent?.number ?? null,

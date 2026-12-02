@@ -9,6 +9,8 @@ export interface RawPR {
   additions: number;
   deletions: number;
   url?: string;
+  /** ISO time the PR was merged, when known. */
+  mergedAt?: string | null;
 }
 export interface RawIssue {
   number: number;
@@ -79,6 +81,10 @@ export interface GraphNode {
   comments: number;
   pr: number | null;
   prDraft: boolean;
+  /** The linked PR is merged. */
+  prMerged: boolean;
+  /** ISO time the linked PR was merged, when known. */
+  prMergedAt: string | null;
   loc: number;
   tests: number;
   fail: number;

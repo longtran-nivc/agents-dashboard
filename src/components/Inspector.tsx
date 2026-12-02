@@ -5,6 +5,8 @@ import { INK, INK2, PRIO_COLORS, colorOf, fmt } from '../theme';
 
 const ago = (ms: number) => { const m = Math.round((Date.now() - ms) / 60_000); return m < 1 ? 'now' : m < 60 ? m + 'm' : Math.round(m / 60) + 'h'; };
 
+const agoLong = (ms: number) => { const h = (Date.now() - ms) / 3_600_000; return h < 24 ? ago(ms) : Math.round(h / 24) + 'd'; };
+
 const reduceMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const OUT_MS = 130;
 
@@ -42,7 +44,9 @@ function InspectorBody({ id }: { id: string | null }) {
   const ghBase = g.config.repo.includes('/') && s.source === 'github' ? `https://github.com/${g.config.repo}` : null;
 
   if (!n) {
-    const stale = g.nodes.filter((x) => x.stage !== 'merged' && x.stage !== 'backlog').sort((a, b) => b.age - a.age).slice(0, 5);
+    // When GitHub gives no merge time (demo data), days in status is the best clue to when it merged.
+    const mergedTime = (x: typeof g.nodes[number]) => (x.prMergedAt ? Date.parse(x.prMergedAt) : Date.now() - x.age * 86_400_000);
+    const merged = g.nodes.filter((x) => x.pr && x.prMerged).map((x) => ({ x, t: mergedTime(x) })).sort((a, b) => b.t - a.t).slice(0, 10);
     return (
       <>
         <div className="empty">
@@ -59,9 +63,10 @@ function InspectorBody({ id }: { id: string | null }) {
           </ul>
         </section>
         <section>
-          <div className="eyebrow">Stalest active work</div>
+          <div className="eyebrow">Recently merged PRs</div>
           <ul className="feed" style={{ marginTop: 6 }}>
-            {stale.map((x) => <li key={x.id}><i className="sw" style={{ background: sc(x.status) }} /><button onClick={() => s.select(x.id)}><span className="mono">{x.id}</span> {x.title}</button><time className={x.age > 30 ? 'down' : ''}>{x.age}d</time></li>)}
+            {merged.map(({ x, t }) => <li key={x.id}><i className="sw" style={{ background: sc(x.status) }} /><button onClick={() => s.select(x.id)} title={`PR #${x.pr} · ${x.id}`}><span className="mono">#{x.pr}</span> {x.title}</button><time>{agoLong(t)}</time></li>)}
+            {!merged.length && <li className="note">No merged PRs yet.</li>}
           </ul>
         </section>
       </>
