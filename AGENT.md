@@ -4,6 +4,10 @@ You are an AI coding agent. The user wants Mission Control running on their GitH
 hand backlog issues to Claude Code agents. Follow these steps in order. Do the work yourself where you can; stop and
 ask the user only where a step says so.
 
+**Only here to talk to an orchestrator that is already running?** (For example: "read this AGENT.md and help me chat
+with the orchestrator for my web-desktop repo".) Skip the setup and go straight to
+[8. Chat with the orchestrator](#8-chat-with-the-orchestrator).
+
 ## Rules for you
 
 - **Secrets.** Never print, log, commit or paste tokens or passwords. Ask the user to put them into files or
@@ -158,6 +162,66 @@ First run: suggest the user sends one small, well-specified backlog issue with *
   environment. Never expose it without a password.
 - AWS: follow [docs/CICD.md](docs/CICD.md) (Lambda Web Function, Secrets Manager, GitHub Actions with OIDC). This
   creates cloud resources and an IAM role: confirm each step with the user.
+
+## 8. Chat with the orchestrator
+
+Any engineer can talk to a running orchestrator through their own Claude, from their own machine. There is no direct
+connection: the orchestrator only reads GitHub, every 1 to 5 minutes. So you, the AI agent, act as the chat: you read
+its state from GitHub, answer the user's questions from it, and turn their requests into the labels and comments it
+acts on. You need `gh` signed in with write access to the repository (`gh auth status`); nothing else from this repo.
+
+**Start a chat session.**
+
+1. Ask for the repository (`OWNER/NAME`) if the user didn't name one. If they gave only a name such as "web-desktop",
+   find it with `gh repo list --limit 200 | grep web-desktop` and confirm the match with them.
+2. Read the heartbeat (step below) and open with a short status: is it online, agents busy of slots, how many are
+   queued, and anything that needs the user. Then ask what they want to do.
+3. Keep going in a loop: answer each question from a fresh read, carry out each request, and say what you posted.
+
+**Rules for the chat.**
+
+- Reading is always fine. **Writing posts to GitHub as the user**, where teammates and the orchestrator see it. When
+  the user asked for the exact action ("send #12", "hold"), do it and report it. When you are interpreting ("focus on
+  checkout"), say the exact labels and comments you will post and wait for a yes.
+- Never start a comment with `agent-` (`agent-question:`, `agent-log:` …) and never include `<!-- mc -->`: those
+  mark the agents' and the orchestrator's own comments, and the orchestrator ignores or misreads them.
+- Changes take effect at the orchestrator's next check. Tell the user that, and re-read the heartbeat after a minute
+  or two when they want to see the result.
+- If the heartbeat is older than about 5 minutes, the host is offline: requests queue up on GitHub until it is back.
+  Say so; don't promise anything starts.
+
+**Read the state: the heartbeat.** One open issue per host, labelled `mc:orchestrator`. Its body holds the status as
+JSON inside an HTML comment:
+
+```bash
+gh issue list -R OWNER/NAME --label mc:orchestrator --state open --json number,title,body \
+  --jq '.[] | {issue: .number, title, status: (.body | capture("<!-- mc-status (?<s>\\{.*\\}) -->"; "s").s | fromjson)}'
+```
+
+`status` has `host`, `at` (last check), `maxParallel` (slots), `startsOnHold`, `agents` (each with `issue`, `name`,
+`state`, `round`, `pr`, `since`, `note`), `queue` (each with `issue` and `waitingOn`: open blockers) and `log` (recent
+activity, newest first). Agent states: `starting`, `working`, `reviewing`, `fixing`, `repair-queued`, `blocked`, and
+the three that need the user: `needs-you` (a question or a stop; `note` says why), `stalled`, and `ready` (reviews
+passed, the PR waits for a merge). For more on one issue, read it: `gh issue view N -R OWNER/NAME --comments`.
+
+**Do things.** Every action is a label or a comment:
+
+| The user wants to | Do this |
+|---|---|
+| Know what's going on, what's queued, who needs them | Read the heartbeat; for "needs me", list agents in `needs-you`, `stalled` and `ready` with their `note` and PR |
+| Hand an issue to an agent ("send #12") | Check it is open, unassigned and has no `agent:` label. Then `gh issue edit 12 -R OWNER/NAME --add-label mc:queued` and `gh issue comment 12 -R OWNER/NAME --body "agent-request: chat (queued <ISO time>)"`, adding the user's note, if any, as a `**Note for the agent:**` line followed by the note quoted with `> `. Open blockers make it wait on its own; an issue with open sub-issues is refused, so send those instead. |
+| Answer an agent's question | Find the latest `agent-question:` comment on the issue, show it to the user, and post their answer as a plain comment on that issue. The agent resumes with it and the orchestrator records it as a decision. |
+| Tell a running agent something ("use the existing API", "stop") | A plain comment on its issue; the agent reads it on its next turn |
+| Prioritize: start this next | `gh issue edit N -R OWNER/NAME --add-label next:1` (`next:1` … `next:5`, lowest starts first, ahead of other queued issues; it also gets its PR fixed sooner). If the label doesn't exist yet, ask before `gh label create next:1 -R OWNER/NAME --force`. Queue the issue too if it isn't. To move others down, change their `next:` labels. |
+| Deprioritize | Remove its `next:N` label. To take it out of the queue entirely, remove `mc:queued`. |
+| Stop work on one issue | If it is only queued, remove `mc:queued`. If an agent has it, comment on the issue asking the agent to stop; it reads that on its next turn. |
+| Stop or resume all new starts | Comment `hold` (or `resume`) on each host's heartbeat issue. Work already under way carries on. The host replies there. |
+| Restart a host (update it to the latest orchestrator) | Comment `restart` on that host's heartbeat issue. It only works when `restartable` is true in its status (a supervisor starts it again); otherwise tell the user to restart it in its terminal. |
+| Keep a PR from being merged automatically | Add `mc:hold` to the PR |
+| Merge a `ready` PR | Only when the user asks for that PR: `gh pr merge N -R OWNER/NAME --merge` |
+
+Changing agent settings (slots, model, effort, auto-merge) means editing `.github/control-center.json` on the default
+branch (see [docs/AGENTS.md](docs/AGENTS.md)): propose the change as a PR and ask before pushing.
 
 ## Troubleshooting
 
