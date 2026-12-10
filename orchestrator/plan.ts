@@ -518,3 +518,11 @@ export function restPr(p: RestPull): { number: number; state: 'OPEN' | 'CLOSED' 
 export function inSystemService(cgroup: string): boolean {
   return /(^|\n)\d*::?[^\n]*\/system\.slice\/[^/\n]+\.service\s*($|\n)/.test(cgroup);
 }
+
+/**
+ * Labels to take off an issue when an agent starts on it: the queue label, and any agent-state other than "working"
+ * that an earlier run or a failed start left (a "needs you" from a start that failed, then a retry).
+ */
+export function startRemoves(current: string[], queued: string): string[] {
+  return [queued, ...current.filter((l) => l.startsWith('agent-state:') && l !== 'agent-state:working')].filter((l, i, a) => a.indexOf(l) === i);
+}

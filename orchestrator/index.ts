@@ -34,7 +34,7 @@ import {
   AGENT_STATES, Owner, Owners, QUEUED_LABEL, REPAIR_LABEL, REVIEW_KINDS, STATUS_LABEL, decodeStatus, encodeStatus, issueRunSettings, owner, owners, setOwnerName,
   type AgentState, type AgentsConfig, type OrchestratorStatus, type ReviewKind,
 } from '../shared/agents';
-import { BUSY, requestNote, behindPrs, freeSlots, DEFAULT_BUDGET, LIMIT_RESUME_PROMPT, failingChecks, rankRepairs, repairTurn, nextInterval, overBudget, lostClaim, noWorktreeSlot, nextRank, fastLane, givesUpLock, usageLimit, openQuestion, ownStatusIssue, withEffort, withModel, authorArgs, parseResult, parseSessionId, parseStartOutput, parseVerdict, pickStarts, checkBuckets, closingPr, codeChanged, inSystemService, prCi, step, wantsRestart, startsCommand, type Action, type Observation, type Run } from './plan';
+import { BUSY, requestNote, behindPrs, freeSlots, DEFAULT_BUDGET, LIMIT_RESUME_PROMPT, failingChecks, rankRepairs, repairTurn, nextInterval, overBudget, lostClaim, noWorktreeSlot, nextRank, fastLane, givesUpLock, usageLimit, openQuestion, ownStatusIssue, withEffort, withModel, authorArgs, startRemoves, parseResult, parseSessionId, parseStartOutput, parseVerdict, pickStarts, checkBuckets, closingPr, codeChanged, inSystemService, prCi, step, wantsRestart, startsCommand, type Action, type Observation, type Run } from './plan';
 import { MC_MARK, appendDecisions, contextPack, isHuman, parseDecisions, scribePrompt, type Comment, type Decision, type DecisionInput } from './context';
 import { DEFAULT_REVIEWERS, REVIEWER_DENY, REVIEWER_TOOLS, authorPrompt, reviewComment, reviewerPrompt } from './reviewers';
 import { autoMergeProtect, FLAKY_LABEL, checksPending, requiredRuns, HOLD_LABEL, MAIN_FIX_LABEL, flakyIssueBody, mainFixPrompt, mainFixResumePrompt, mainFixStep, losesMainFixLock, mergeCheck, recordFlakes, type Flake, type MainFix } from './autopilot';
@@ -461,7 +461,8 @@ async function tick(s: State) {
     const now = await forge.issue(n).catch(() => null);
     if (!now || now.state !== 'open' || !now.labels.some((l) => l.name === QUEUED_LABEL)) { note(s, n, 'skipped: no longer queued (another orchestrator host may have taken it)'); continue; }
     try {
-      const out = await run$('bash', ['-lc', cfg.start.replace(/\{n\}/g, String(n))], { cwd: CHECKOUT, maxBuffer: 4 * 1024 * 1024 });
+      // MC_PROJECT: the GitLab start script names the project instead of letting glab guess among the checkout's remotes.
+      const out = await run$('bash', ['-lc', cfg.start.replace(/\{n\}/g, String(n))], { cwd: CHECKOUT, maxBuffer: 4 * 1024 * 1024, env: { ...process.env, MC_PROJECT: REPO! } });
       const where = parseStartOutput(out.stdout + out.stderr);
       if (!where) throw new Error(`couldn't read the worktree from the start command's output:\n${(out.stdout + out.stderr).slice(-600)}`);
       const own = issueRunSettings(now.labels.map((l) => l.name));
@@ -471,7 +472,7 @@ async function tick(s: State) {
       delete s.blockedNoted[n];
       // Comments before the start are already in the context pack; only later ones are new decisions.
       s.seen[`run:${n}`] = Math.max(0, ...(await comments(n, null)).map((c) => c.id));
-      await labels(n, ['agent-state:working'], [QUEUED_LABEL, 'agent-state:blocked']);
+      await labels(n, ['agent-state:working'], startRemoves(now.labels.map((l) => l.name), QUEUED_LABEL));
       note(s, n, `started: agent ${where.name} on ${where.branch}${own.model || own.effort ? ` (${[own.model, own.effort && own.effort + ' effort'].filter(Boolean).join(', ')})` : ''}`);
     } catch (e) {
       const err = e as { stdout?: string; stderr?: string; message: string };

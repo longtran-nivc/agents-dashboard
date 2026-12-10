@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { glIssue, glJob, glNotes, glPull, type GlMr } from './forge-gitlab';
-import { checkBuckets, closingPr, prCi } from './plan';
+import { checkBuckets, closingPr, prCi, startRemoves } from './plan';
 import { authorPrompt, reviewerPrompt } from './reviewers';
 import { setForge } from '../shared/forge';
 
@@ -85,5 +85,13 @@ describe('prompts name the right host', () => {
     expect(authorPrompt({ issue: 3, title: 'T' })).toContain('review the PR');
     expect(reviewerPrompt('code', r)).toContain('gh pr view 7');
     for (const t of [authorPrompt({ issue: 3, title: 'T' }), reviewerPrompt('spec', r)]) expect(t).not.toContain('${');
+  });
+});
+
+describe('starting an agent', () => {
+  it('clears what a failed start or an earlier run left, and only labels the issue has', () => {
+    expect(startRemoves(['mc:queued', 'agent-state:needs-you', 'type:chore'], 'mc:queued')).toEqual(['mc:queued', 'agent-state:needs-you']);
+    expect(startRemoves(['agent-state:blocked', 'agent-state:working'], 'mc:queued')).toEqual(['mc:queued', 'agent-state:blocked']);
+    expect(startRemoves([], 'mc:queued')).toEqual(['mc:queued']);
   });
 });
