@@ -4,6 +4,9 @@ You are an AI coding agent. The user wants Mission Control running on their GitH
 hand backlog issues to Claude Code agents. Follow these steps in order. Do the work yourself where you can; stop and
 ask the user only where a step says so.
 
+**GitLab project?** The steps are the same with `glab` in place of `gh` and `gitlab:group/project` in place of
+`owner/name`; read [docs/GITLAB.md](docs/GITLAB.md) for the settings and what differs.
+
 **Only here to talk to an orchestrator that is already running?** (For example: "read this AGENT.md and help me chat
 with the orchestrator for my web-desktop repo".) Skip the setup and go straight to
 [8. Chat with the orchestrator](#8-chat-with-the-orchestrator).

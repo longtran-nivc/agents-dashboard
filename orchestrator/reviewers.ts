@@ -4,6 +4,7 @@ import { MC_MARK } from './context';
  * never seen the author's reasoning, reads the PR as a skeptic, and must end with a JSON verdict.
  */
 import { owner, owners, Owners, type ReviewKind, type ReviewerConfig } from '../shared/agents';
+import { forge } from '../shared/forge';
 
 export const DEFAULT_REVIEWERS: Record<ReviewKind, ReviewerConfig> = {
   spec: { sources: ['docs/product/**/*.md'] },
@@ -11,14 +12,14 @@ export const DEFAULT_REVIEWERS: Record<ReviewKind, ReviewerConfig> = {
   code: { sources: ['CLAUDE.md', '.claude/rules/**/*.md', 'docs/engineering/**/*.md'] },
 };
 
-/** Tools a reviewer may use: read anything, run read-only git/gh, never edit or push. */
+/** Tools a reviewer may use: read anything, run read-only git, never edit or push. The forge adds its read-only CLI commands (shared/forge.ts). */
 export const REVIEWER_TOOLS: Record<ReviewKind, string[]> = {
-  spec: ['Read', 'Grep', 'Glob', 'Bash(git diff:*)', 'Bash(git log:*)', 'Bash(git show:*)', 'Bash(gh pr view:*)', 'Bash(gh pr diff:*)', 'Bash(gh issue view:*)'],
-  code: ['Read', 'Grep', 'Glob', 'Bash(git diff:*)', 'Bash(git log:*)', 'Bash(git show:*)', 'Bash(gh pr view:*)', 'Bash(gh pr diff:*)', 'Bash(gh issue view:*)', 'Bash(gh pr checks:*)'],
-  ui: ['Read', 'Grep', 'Glob', 'Bash(git diff:*)', 'Bash(git log:*)', 'Bash(gh pr view:*)', 'Bash(gh pr diff:*)', 'Bash(gh issue view:*)',
+  spec: ['Read', 'Grep', 'Glob', 'Bash(git diff:*)', 'Bash(git log:*)', 'Bash(git show:*)'],
+  code: ['Read', 'Grep', 'Glob', 'Bash(git diff:*)', 'Bash(git log:*)', 'Bash(git show:*)'],
+  ui: ['Read', 'Grep', 'Glob', 'Bash(git diff:*)', 'Bash(git log:*)',
     'Bash(make dev:*)', 'Bash(make setup:*)', 'Bash(pnpm:*)', 'Bash(npx playwright:*)', 'Bash(node:*)', 'Bash(curl:*)', 'Bash(sleep:*)', 'Bash(mkdir:*)', 'Bash(kill:*)', 'Bash(lsof:*)'],
 };
-export const REVIEWER_DENY = ['Edit', 'NotebookEdit', 'Bash(git push:*)', 'Bash(git commit:*)', 'Bash(git reset:*)', 'Bash(git checkout:*)', 'Bash(gh pr merge:*)', 'Bash(gh pr review:*)', 'Bash(gh pr comment:*)'];
+export const REVIEWER_DENY = ['Edit', 'NotebookEdit', 'Bash(git push:*)', 'Bash(git commit:*)', 'Bash(git reset:*)', 'Bash(git checkout:*)'];
 
 const VERDICT = `
 End your answer with exactly one fenced JSON block, and nothing after it:
@@ -51,12 +52,12 @@ const ROLE: Record<ReviewKind, string> = {
 
 export function reviewerPrompt(kind: ReviewKind, o: { repo: string; issue: number; title: string; pr: number; sha: string; base: string; sources: string[]; scratch: string; instructions?: string; pack?: string }): string {
   return [
-    `You are one of three independent reviewers of pull request #${o.pr} (${o.repo}), which is meant to resolve issue #${o.issue}: ${o.title}. You did not write this code and you share no context with the agent that did. Be adversarial: assume there are problems until you have checked.`,
+    `You are one of three independent reviewers of ${forge().kind === 'gitlab' ? `merge request !${o.pr}` : `pull request #${o.pr}`} (${o.repo}), which is meant to resolve issue #${o.issue}: ${o.title}. You did not write this code and you share no context with the agent that did. Be adversarial: assume there are problems until you have checked.`,
     '',
     ROLE[kind],
     '',
-    `Source of truth for this review: ${o.sources.join(', ')}. Read the issue with \`gh issue view ${o.issue}\`, the PR with \`gh pr view ${o.pr}\`, and the diff with \`git diff ${o.base}...${o.sha}\`.`,
-    'You are reviewing only. Do not edit files, commit, push, or comment on GitHub: the orchestrator posts your verdict.',
+    `Source of truth for this review: ${o.sources.join(', ')}. Read the issue with \`${forge().issueView(o.issue)}\`, the ${forge().pr} with \`${forge().prView(o.pr)}\`, and the diff with \`git diff ${o.base}...${o.sha}\`.`,
+    `You are reviewing only. Do not edit files, commit, push, or comment on ${forge().name}: the orchestrator posts your verdict.`,
     `Scratch folder for screenshots and notes (outside the repository): ${o.scratch}`,
     o.instructions ? `\nExtra instructions for this repository:\n${o.instructions}` : '',
     o.pack ? `\n${o.pack}\n\nThe decisions and ${owners()} comments above are part of the source of truth: code that contradicts them is blocking, and code that follows them is not a finding even if the spec reads differently.` : '',
@@ -68,12 +69,12 @@ export function authorPrompt(o: { issue: number; title: string; note?: string; p
   return [
     `Work on issue #${o.issue} (${o.title}). Follow the repository's own agent instructions (CLAUDE.md or AGENTS.md, and any docs they point to).`,
     'You are running unattended under the Mission Control orchestrator, so nobody will answer questions in this session.',
-    `- When the work is done and the checks pass, push and open a pull request that says "Closes #${o.issue}".`,
-    '- Three independent reviewers (product spec, UI against the design, and code) will review the PR, and you will get their findings to fix.',
+    `- When the work is done and the checks pass, push and open a ${forge().kind === 'gitlab' ? 'merge request' : 'pull request'} that says "Closes #${o.issue}".`,
+    `- Three independent reviewers (product spec, UI against the design, and code) will review the ${forge().pr}, and you will get their findings to fix.`,
     `- Keep a worklog on the issue; it is how ${owner()} follows your work. Post a comment starting "agent-log:" when you start (your plan in a few bullets), after each milestone (what is done, what is next), and when you finish or stop (what changed, what is left, how you tested it). Keep each one short.`,
     `- If you need ${owner()} (a decision, an answer, access, a permission), post a comment on the issue starting "agent-question:". State the question so it can be answered without reading anything else: what you need, why it blocks you, the options, and your recommendation. Number several questions. Then stop. ${Owners()} answer will be sent to you. Never leave a question only in your final message or a local file.`,
     '- If a command you need is refused, say exactly which one in an "agent-question:" comment. If commenting is refused too, put the question in your final message; the orchestrator posts it on the issue for you.',
-    `- Start every other comment you post on GitHub with "agent-reply:". Comments without a prefix are read as ${owners()} own decisions.`,
+    `- Start every other comment you post on ${forge().name} with "agent-reply:". Comments without a prefix are read as ${owners()} own decisions.`,
     `- Do not edit decisions.md yourself: when ${owner()} decides something, the orchestrator records it.`,
     o.note ? `\nNote from ${owner()}:\n${o.note}` : '',
     o.pack ? `\n${o.pack}` : '',

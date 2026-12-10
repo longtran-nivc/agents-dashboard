@@ -41,7 +41,9 @@ function InspectorBody({ id }: { id: string | null }) {
   const n = id ? g.nodes.find((x) => x.id === id) : null;
   const sc = (id: string) => colorOf(g.config.statuses.find((x) => x.id === id)?.color ?? 'backlog');
   const noun = g.config.itemNoun;
-  const ghBase = g.config.repo.includes('/') && s.source === 'github' ? `https://github.com/${g.config.repo}` : null;
+  const gitlab = s.source === 'gitlab';
+  const host = gitlab ? 'GitLab' : 'GitHub';
+  const ghBase = s.webUrl ?? (g.config.repo.includes('/') && s.source === 'github' ? `https://github.com/${g.config.repo}` : null);
 
   if (!n) {
     // When GitHub gives no merge time (demo data), days in status is the best clue to when it merged.
@@ -75,7 +77,7 @@ function InspectorBody({ id }: { id: string | null }) {
 
   const status = g.config.statuses.find((x) => x.id === n.status)!;
   // Pull requests open on GitHub, in a new tab (Mission Control doesn't show PR details itself).
-  const prUrl = n.pr && ghBase ? `${ghBase}/pull/${n.pr}` : null;
+  const prUrl = n.pr && ghBase ? (gitlab ? `${ghBase}/-/merge_requests/${n.pr}` : `${ghBase}/pull/${n.pr}`) : null;
   const neighbours = g.links.filter((l) => l.source === n.id || l.target === n.id).map((l) => (l.source === n.id ? l.target : l.source));
   const prio = g.config.priority ? n.dim[g.config.priority] : null;
   const prioIdx = g.config.dimensions.find((d) => d.id === g.config.priority)?.order?.indexOf(prio ?? '') ?? -1;
@@ -101,7 +103,7 @@ function InspectorBody({ id }: { id: string | null }) {
         </div>
         <dl className="meta">
           <dt>Issue</dt><dd>#{n.issue} · {g.config.repo}</dd>
-          <dt>Pull request</dt><dd>{n.pr ? <>{prUrl ? <a className="linkish" href={prUrl} target="_blank" rel="noreferrer" title="Open the pull request on GitHub">#{n.pr} ↗</a> : `#${n.pr}`}{n.stage === 'merged' ? ' · merged' : n.prDraft ? ' · draft' : ' · open'}</> : 'none yet'}</dd>
+          <dt>{gitlab ? 'Merge request' : 'Pull request'}</dt><dd>{n.pr ? <>{prUrl ? <a className="linkish" href={prUrl} target="_blank" rel="noreferrer" title={`Open it on ${host}`}>{gitlab ? '!' : '#'}{n.pr} ↗</a> : `${gitlab ? '!' : '#'}${n.pr}`}{n.stage === 'merged' ? ' · merged' : n.prDraft ? ' · draft' : ' · open'}</> : 'none yet'}</dd>
           <dt>Assignee</dt><dd>{n.who ? '@' + n.who : 'unassigned'}</dd>
           <dt>Comments</dt><dd>{n.comments}</dd>
           <dt>Labels</dt><dd>{(() => { const ls = n.labels.filter((l) => !/^(agent-state|review|mc):/.test(l)); return ls.length ? ls.join(' · ') : 'none'; })()}</dd>
@@ -116,9 +118,9 @@ function InspectorBody({ id }: { id: string | null }) {
         )}
         <AgentSection n={n} />
         <div className="ghbtn">
-          {n.pr && prUrl ? <a className="btn primary" href={prUrl} target="_blank" rel="noreferrer">View PR #{n.pr} on GitHub ↗</a> : null}
-          {ghBase ? <a className="btn" href={n.url ?? `${ghBase}/issues/${n.issue}`} target="_blank" rel="noreferrer">Open issue on GitHub ↗</a>
-            : <button disabled title="No GitHub link for this issue">Open issue on GitHub</button>}
+          {n.pr && prUrl ? <a className="btn primary" href={prUrl} target="_blank" rel="noreferrer">View {gitlab ? `MR !${n.pr}` : `PR #${n.pr}`} on {host} ↗</a> : null}
+          {ghBase ? <a className="btn" href={n.url ?? `${ghBase}${gitlab ? '/-' : ''}/issues/${n.issue}`} target="_blank" rel="noreferrer">Open issue on {host} ↗</a>
+            : <button disabled title={`No ${host} link for this issue`}>Open issue on {host}</button>}
         </div>
       </div>
     </>

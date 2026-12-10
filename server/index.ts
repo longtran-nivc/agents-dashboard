@@ -9,6 +9,8 @@ import { QUEUED_LABEL, STATUS_LABEL, agentThread, decodeStatus, dispatchCheck, i
 import type { RepoConfig, RepoPayload, RepoSummary } from '../shared/types';
 import { registerDemo } from './demo';
 import { GitHubError, addComment, addLabels, fetchComments, fetchIssues, fetchReadiness, fetchRepoConfig, fetchStatusBodies } from './github';
+import * as gitlab from './gitlab';
+import { parseRepoRef, type ForgeKind } from '../shared/forge';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const readJSON = <T>(p: string): T => JSON.parse(readFileSync(resolve(ROOT, p), 'utf8'));
@@ -20,12 +22,50 @@ let PASSWORD = process.env.MC_PASSWORD?.trim() || '';
 const SECRET_ID = process.env.MC_SECRET_ID?.trim() || '';
 let secrets: Promise<void> | null = null;
 const loadSecrets = () => (secrets ??= readSecret().catch((e) => { secrets = null; throw e; }));
-const CONFIGURED = (process.env.MC_REPOS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+/** Repositories offered in the picker: owner/name on GitHub, gitlab:group/project on GitLab. */
+const CONFIGURED = (process.env.MC_REPOS ?? '').split(',').map((s) => parseRepoRef(s)).filter((r): r is { kind: ForgeKind; repo: string } => !!r);
+const KINDS = new Map(CONFIGURED.map((r) => [r.repo, r.kind]));
 const CACHE_MS = Number(process.env.MC_CACHE_SECONDS ?? 60) * 1000;
 const cache = new Map<string, { at: number; payload: RepoPayload }>();
 const REPO_RE = /^[\w.-]+\/[\w.-]+$/;
 
 const app = new Hono();
+
+/** The code host a repository lives on, behind one set of calls (github.ts or gitlab.ts). */
+interface Host {
+  kind: ForgeKind;
+  ready(): Promise<boolean>;
+  /** What to set when ready() is false. */
+  missing: string;
+  configFile: string;
+  webUrl(repo: string): Promise<string | null>;
+  fetchIssues(repo: string, statusField: string): ReturnType<typeof fetchIssues>;
+  fetchRepoConfig(repo: string): Promise<unknown | null>;
+  fetchReadiness(repo: string, n: number): ReturnType<typeof fetchReadiness>;
+  addLabels(repo: string, n: number, labels: string[]): Promise<void>;
+  fetchComments(repo: string, n: number): ReturnType<typeof fetchComments>;
+  addComment(repo: string, n: number, body: string): Promise<void>;
+  fetchStatusBodies(repo: string, label: string): Promise<string[]>;
+}
+const HOSTS: Record<ForgeKind, Host> = {
+  github: {
+    kind: 'github', ready: async () => !!TOKEN, missing: 'Set GITHUB_TOKEN on the server to read this repository.', configFile: '.github/control-center.json',
+    webUrl: async (repo) => `https://github.com/${repo}`,
+    fetchIssues: (repo, field) => fetchIssues(TOKEN, repo, field), fetchRepoConfig: (repo) => fetchRepoConfig(TOKEN, repo),
+    fetchReadiness: (repo, n) => fetchReadiness(TOKEN, repo, n), addLabels: (repo, n, l) => addLabels(TOKEN, repo, n, l),
+    fetchComments: (repo, n) => fetchComments(TOKEN, repo, n), addComment: (repo, n, b) => addComment(TOKEN, repo, n, b),
+    fetchStatusBodies: (repo, label) => fetchStatusBodies(TOKEN, repo, label),
+  },
+  gitlab: {
+    kind: 'gitlab', ready: gitlab.gitlabReady, missing: 'Set GITLAB_TOKEN on the server, or sign in on this machine with `glab auth login`.', configFile: '.gitlab/control-center.json',
+    webUrl: async (repo) => (await gitlab.fetchProject(repo)).webUrl,
+    fetchIssues: (repo) => gitlab.fetchIssues(repo), fetchRepoConfig: gitlab.fetchRepoConfig, fetchReadiness: gitlab.fetchReadiness,
+    addLabels: gitlab.addLabels, fetchComments: gitlab.fetchComments, addComment: gitlab.addComment, fetchStatusBodies: gitlab.fetchStatusBodies,
+  },
+};
+const host = (repo: string): Host => HOSTS[KINDS.get(repo) ?? 'github'];
+/** Whether any configured repository can be read (a GitHub token, or GitLab credentials). */
+const anyReady = async () => !!TOKEN || (CONFIGURED.some((r) => r.kind === 'gitlab') && await gitlab.gitlabReady());
 
 /** Public liveness check, before sign-in: the deploy workflow's smoke test reads the commit it shipped. */
 const COMMIT = process.env.APP_COMMIT?.trim() || 'dev';
@@ -49,11 +89,12 @@ app.use('*', async (c, next) => {
 /** Demo mode: a sample repository served from demo/, no GitHub token needed (npm run demo). Its routes win. */
 if (process.env.MC_DEMO === '1') { registerDemo(app, ROOT); console.log('Demo mode: serving the sample repository in demo/.'); }
 
-app.get('/api/health', (c) => c.json({ ok: true, github: !!TOKEN }));
+app.get('/api/health', async (c) => c.json({ ok: true, github: await anyReady() }));
 
-app.get('/api/repos', (c) => {
-  const list: RepoSummary[] = TOKEN ? CONFIGURED.map((repo) => ({ repo, name: repo.split('/')[1] })) : [];
-  return c.json({ repos: list, github: !!TOKEN });
+app.get('/api/repos', async (c) => {
+  const list: RepoSummary[] = [];
+  for (const r of CONFIGURED) if (await HOSTS[r.kind].ready()) list.push({ repo: r.repo, name: r.repo.split('/').pop()! });
+  return c.json({ repos: list, github: await anyReady() });
 });
 
 app.get('/api/repos/:owner/:name', async (c) => {
@@ -71,8 +112,9 @@ app.get('/api/detect/:owner/:name', async (c) => {
   const repo = `${c.req.param('owner')}/${c.req.param('name')}`;
   if (!REPO_RE.test(repo)) return c.json({ error: 'Use owner/name.' }, 400);
   try {
-    if (!TOKEN) return c.json({ error: 'Set GITHUB_TOKEN on the server to read this repository.' }, 401);
-    const issues = await fetchIssues(TOKEN, repo);
+    const h = host(repo);
+    if (!(await h.ready())) return c.json({ error: h.missing }, 401);
+    const issues = await h.fetchIssues(repo, 'Status');
     return c.json({ config: detectConfig(repo, issues), issueCount: issues.length });
   } catch (e) {
     return errorResponse(c, e);
@@ -87,8 +129,9 @@ app.get('/api/repos/:owner/:name/issues/:number/readiness', async (c) => {
   const number = Number(c.req.param('number'));
   if (!REPO_RE.test(repo) || !Number.isInteger(number)) return c.json({ error: 'Bad request.' }, 400);
   try {
-    if (!TOKEN) return c.json({ error: 'Set GITHUB_TOKEN on the server.' }, 401);
-    const [payload, r] = await Promise.all([loadRepo(repo), fetchReadiness(TOKEN, repo, number)]);
+    const h = host(repo);
+    if (!(await h.ready())) return c.json({ error: h.missing }, 401);
+    const [payload, r] = await Promise.all([loadRepo(repo), h.fetchReadiness(repo, number)]);
     const stage = stageOf(payload, number);
     return c.json({ ...r, check: dispatchCheck({ ...r, openBlockers: r.openBlockers.map((b) => b.number) }, stage) });
   } catch (e) {
@@ -106,17 +149,18 @@ app.post('/api/repos/:owner/:name/dispatch', async (c) => {
   const note = typeof body.note === 'string' ? body.note.trim().slice(0, 2000) : '';
   if (!REPO_RE.test(repo) || !issues.length || issues.length > 25) return c.json({ error: 'Send between 1 and 25 issue numbers.' }, 400);
   try {
-    if (!TOKEN) return c.json({ error: 'Set GITHUB_TOKEN on the server.' }, 401);
+    const h = host(repo);
+    if (!(await h.ready())) return c.json({ error: h.missing }, 401);
     const payload = await loadRepo(repo);
-    if (!payload.config.agents?.dispatch) return c.json({ error: 'Send to Claude is off for this repository. Add "agents": { "dispatch": true } to its .github/control-center.json.' }, 403);
+    if (!payload.config.agents?.dispatch) return c.json({ error: `Send to Claude is off for this repository. Add "agents": { "dispatch": true } to its ${h.configFile}.` }, 403);
     const results = [];
     for (const n of issues) {
-      const r = await fetchReadiness(TOKEN, repo, n);
+      const r = await h.fetchReadiness(repo, n);
       const blockers = r.openBlockers.map((b) => b.number);
       const check = dispatchCheck({ ...r, openBlockers: blockers }, stageOf(payload, n));
       if (!check.ok) { results.push({ issue: n, queued: false, reason: check.reason }); continue; }
-      await addLabels(TOKEN, repo, n, [QUEUED_LABEL]);
-      await addComment(TOKEN, repo, n, [
+      await h.addLabels(repo, n, [QUEUED_LABEL]);
+      await h.addComment(repo, n, [
         `agent-request: mission-control (queued ${new Date().toISOString()})`,
         '',
         blockers.length ? `The orchestrator starts this once ${blockers.map((b) => '#' + b).join(', ')} ${blockers.length > 1 ? 'are' : 'is'} closed.` : 'Ready: the orchestrator starts it when an agent slot is free.',
@@ -137,8 +181,9 @@ app.get('/api/repos/:owner/:name/issues/:number/agent', async (c) => {
   const number = Number(c.req.param('number'));
   if (!REPO_RE.test(repo) || !Number.isInteger(number)) return c.json({ error: 'Bad request.' }, 400);
   try {
-    if (!TOKEN) return c.json({ error: 'Set GITHUB_TOKEN on the server.' }, 401);
-    const t = agentThread(await fetchComments(TOKEN, repo, number));
+    const h = host(repo);
+    if (!(await h.ready())) return c.json({ error: h.missing }, 401);
+    const t = agentThread(await h.fetchComments(repo, number));
     return c.json({ question: t.question, entries: t.entries.slice(-15) });
   } catch (e) {
     return errorResponse(c, e);
@@ -155,10 +200,11 @@ app.post('/api/repos/:owner/:name/issues/:number/reply', async (c) => {
   if (!REPO_RE.test(repo) || !Number.isInteger(number) || !text || text.length > 8_000) return c.json({ error: 'Write an answer (up to 8,000 characters).' }, 400);
   if (/^agent-[a-z]+:/.test(text) || text.includes('<!-- mc -->')) return c.json({ error: "Answers can't start with an agent- prefix." }, 400);
   try {
-    if (!TOKEN) return c.json({ error: 'Set GITHUB_TOKEN on the server.' }, 401);
+    const h = host(repo);
+    if (!(await h.ready())) return c.json({ error: h.missing }, 401);
     const payload = await loadRepo(repo);
     if (!payload.config.agents?.dispatch) return c.json({ error: 'Agents are off for this repository.' }, 403);
-    await addComment(TOKEN, repo, number, text);
+    await h.addComment(repo, number, text);
     return c.json({ ok: true });
   } catch (e) {
     return errorResponse(c, e);
@@ -170,9 +216,10 @@ app.get('/api/repos/:owner/:name/orchestrator', async (c) => {
   const repo = `${c.req.param('owner')}/${c.req.param('name')}`;
   if (!REPO_RE.test(repo)) return c.json({ error: 'Use owner/name.' }, 400);
   try {
-    if (!TOKEN) return c.json({ status: null, online: false });
+    const h = host(repo);
+    if (!(await h.ready())) return c.json({ status: null, online: false });
     // One heartbeat issue per host (a laptop, a cloud VM, ...), shown as one pool.
-    const all = (await fetchStatusBodies(TOKEN, repo, STATUS_LABEL)).map(decodeStatus).filter((s): s is OrchestratorStatus => !!s);
+    const all = (await h.fetchStatusBodies(repo, STATUS_LABEL)).map(decodeStatus).filter((s): s is OrchestratorStatus => !!s);
     return c.json({ status: mergeStatuses(all), online: all.some((s) => isOnline(s)) });
   } catch (e) {
     return errorResponse(c, e);
@@ -187,13 +234,14 @@ if (process.env.NODE_ENV === 'production') {
 async function loadRepo(repo: string, fresh = false): Promise<RepoPayload> {
   const hit = cache.get(repo);
   if (!fresh && hit && Date.now() - hit.at < CACHE_MS) return hit.payload;
-  if (!TOKEN) throw new GitHubError('Set GITHUB_TOKEN on the server to read this repository.', 401);
-  const fromRepo = (await fetchRepoConfig(TOKEN, repo)) as RepoConfig | null;
+  const h = host(repo);
+  if (!(await h.ready())) throw new GitHubError(h.missing, 401);
+  const fromRepo = (await h.fetchRepoConfig(repo)) as RepoConfig | null;
   const base = fromRepo ?? localConfig(repo);
   const field = base?.statusSource?.startsWith('project:') ? base.statusSource.slice(8) : 'Status';
-  const issues = await fetchIssues(TOKEN, repo, field);
+  const issues = await h.fetchIssues(repo, field);
   const config = base ? { ...base, repo } : detectConfig(repo, issues);
-  const payload: RepoPayload = { config, issues, source: 'github', fetchedAt: new Date().toISOString() };
+  const payload: RepoPayload = { config, issues, source: h.kind, webUrl: (await h.webUrl(repo).catch(() => null)) ?? undefined, fetchedAt: new Date().toISOString() };
   validateConfig(payload.config);
   cache.set(repo, { at: Date.now(), payload });
   return payload;
@@ -204,7 +252,7 @@ function stageOf(p: RepoPayload, n: number): string {
 }
 
 function localConfig(repo: string): RepoConfig | null {
-  const p = `configs/${repo.replace('/', '__')}.json`;
+  const p = `configs/${repo.replaceAll('/', '__')}.json`;
   return existsSync(resolve(ROOT, p)) ? readJSON<RepoConfig>(p) : null;
 }
 
@@ -236,4 +284,6 @@ function loadDotEnv() {
 // Lambda Web Functions pass the address to bind as host:port.
 const bind = process.env.AWS_LAMBDA_HTTP_ENDPOINT?.match(/^(.*):(\d+)$/);
 const port = bind ? Number(bind[2]) : Number(process.env.PORT ?? 8787);
-serve({ fetch: app.fetch, port, ...(bind ? { hostname: bind[1] } : {}) }, () => console.log(`Mission Control API on http://localhost:${port}${TOKEN ? '' : ' (no GITHUB_TOKEN: no repositories can be read)'}`));
+// MC_BIND=127.0.0.1 keeps a server on your own machine off the network: it acts with your GitHub or GitLab credentials.
+const hostname = bind?.[1] ?? (process.env.MC_BIND?.trim() || undefined);
+serve({ fetch: app.fetch, port, ...(hostname ? { hostname } : {}) }, () => console.log(`Mission Control API on http://localhost:${port}${TOKEN || CONFIGURED.some((r) => r.kind === 'gitlab') ? '' : ' (no GITHUB_TOKEN: no repositories can be read)'}`));

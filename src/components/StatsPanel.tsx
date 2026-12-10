@@ -7,6 +7,7 @@ import { CRIT, PALETTE, PRIO_COLORS, WARN, colorOf, fmt } from '../theme';
 export function StatsPanel() {
   const g = useMC((s) => s.graph)!;
   useMC((s) => s.version);
+  const source = useMC((s) => s.source);
   const st = computeStats(g);
   const sc = (id: string) => colorOf(g.config.statuses.find((s) => s.id === id)!.color);
   const stageC = (stage: string) => colorOf(g.config.statuses.find((s) => s.stage === stage)?.color ?? stage);
@@ -21,7 +22,7 @@ export function StatsPanel() {
       <OrchestratorCard />
       <Recommended />
       <section>
-        <div className="eyebrow">Telemetry <span>live · GitHub</span></div>
+        <div className="eyebrow">Telemetry <span>live · {source === 'gitlab' ? 'GitLab' : 'GitHub'}</span></div>
         <div className="kpis" style={{ marginTop: 8 }}>
           <Kpi b={fmt(st.loc)} i="Lines of code" e={<em style={{ color: 'var(--ink-3)' }}>from linked PRs</em>} />
           <Kpi b={st.total} i="Total issues" e={<em style={{ color: 'var(--ink-3)' }}>{g.links.length} links</em>} />

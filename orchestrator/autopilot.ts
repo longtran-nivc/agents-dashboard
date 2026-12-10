@@ -10,6 +10,7 @@
  * Everything here is pure, so the decisions are tested without GitHub.
  */
 import { owner, owners } from '../shared/agents';
+import { forge, prRef } from '../shared/forge';
 
 export const MAIN_FIX_LABEL = 'mc:main-fix';
 export const FLAKY_LABEL = 'mc:flaky';
@@ -72,12 +73,12 @@ export function mainFixStep(o: MainFixObservation): MainFixAction {
   if (!f.pr || !o.fixPr) return { do: 'stuck', why: 'The fixer stopped without opening a pull request.' };
   if (o.fixPr.state === 'merged') {
     // The fix merged but a newer head is red: start over on that head.
-    return o.mainSha !== f.sha ? { do: 'clear', why: `PR #${f.pr} is merged but the default branch is still red` } : { do: 'none', why: `PR #${f.pr} is merged; waiting for the default branch's checks` };
+    return o.mainSha !== f.sha ? { do: 'clear', why: `${prRef(f.pr)} is merged but the default branch is still red` } : { do: 'none', why: `${prRef(f.pr)} is merged; waiting for the default branch's checks` };
   }
-  if (o.fixPr.state === 'closed') return { do: 'stuck', why: `PR #${f.pr} was closed without merging.` };
-  if (o.fixPr.ci === null) return { do: 'none', why: `PR #${f.pr}'s checks are running` };
-  if (o.fixPr.ci.ok) return { do: 'none', why: `PR #${f.pr} is green and ready to merge` };
-  if (f.rounds >= o.maxRounds) return { do: 'stuck', why: `PR #${f.pr} still fails (${o.fixPr.ci.failing.join(', ')}) after ${f.rounds} fix rounds.` };
+  if (o.fixPr.state === 'closed') return { do: 'stuck', why: `${prRef(f.pr)} was closed without merging.` };
+  if (o.fixPr.ci === null) return { do: 'none', why: `${prRef(f.pr)}'s checks are running` };
+  if (o.fixPr.ci.ok) return { do: 'none', why: `${prRef(f.pr)} is green and ready to merge` };
+  if (f.rounds >= o.maxRounds) return { do: 'stuck', why: `${prRef(f.pr)} still fails (${o.fixPr.ci.failing.join(', ')}) after ${f.rounds} fix rounds.` };
   return { do: 'resume', failing: o.fixPr.ci.failing };
 }
 
@@ -97,7 +98,7 @@ export function mainFixPrompt(o: { repo: string; base: string; sha: string; chec
     `Every open PR inherits this failure, so nothing else can merge until it is fixed. You are on a fresh branch \`${o.branch}\` from \`${o.base}\`.`,
     '',
     'Do this:',
-    `1. Read the failing logs: \`gh run list --repo ${o.repo} --branch ${o.base} --limit 5\`, then \`gh run view <id> --repo ${o.repo} --log-failed\`.`,
+    `1. Read the failing logs: ${forge().branchCiLogs(o.repo, o.base)}.`,
     '2. Find the root cause. Reproduce it locally where you can, then fix it with the smallest change. Follow the repo\'s CLAUDE.md.',
     '3. Never skip, disable, quarantine or weaken a test to get green. A timeout raised for a slow step must say why in a comment.',
     `4. Run the repo's fast checks on what you changed, commit, push \`${o.branch}\`, and open a PR to \`${o.base}\` titled "Fix ${o.base}: <what broke>"${o.issue ? `, whose description starts with "Closes #${o.issue}"` : ''} and says what failed, why, and how you checked the fix.`,
@@ -107,7 +108,7 @@ export function mainFixPrompt(o: { repo: string; base: string; sha: string; chec
 }
 
 export function mainFixResumePrompt(pr: number, failing: string[]): string {
-  return `Your PR #${pr} fails these checks: ${failing.map((c) => '`' + c + '`').join(', ')}. Read their logs with \`gh run view <id> --log-failed\`, fix the root cause, run the fast checks, and push to the same branch. Never skip or weaken a test. Then stop.`;
+  return `Your ${prRef(pr)} fails these checks: ${failing.map((c) => '`' + c + '`').join(', ')}. Read their logs with ${forge().ciLogs(pr)}, fix the root cause, run the fast checks, and push to the same branch. Never skip or weaken a test. Then stop.`;
 }
 
 /**
@@ -171,7 +172,7 @@ export function flakyIssueBody(check: string, flakes: Flake[], repo: string): st
     `The CI check \`${check}\` failed and then passed on a re-run of the same commit on ${prs.length} PRs in the last day: ${prs.map((p) => '#' + p).join(', ')}. The default branch passes it, so the check is flaky or too slow for busy runners, and it fails PRs that don't touch it.`,
     '',
     '## Acceptance criteria',
-    `- [ ] The root cause is found from the failed runs' logs (\`gh run view <id> --repo ${repo} --log-failed\` on those PRs).`,
+    `- [ ] The root cause is found from the failed runs' logs (${forge().branchCiLogs(repo, '<branch>')} on those ${forge().pr}s).`,
     '- [ ] The test or job is fixed so it passes reliably under load. A timeout may be raised only with a comment saying why the step is slow.',
     '- [ ] No test is skipped, disabled, quarantined or weakened.',
     '',

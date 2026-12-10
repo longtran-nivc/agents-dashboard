@@ -5,6 +5,7 @@
 import type { AgentState, ReviewKind, Verdict } from '../shared/agents';
 import { REVIEW_KINDS, agentThread, owner, type ThreadComment } from '../shared/agents';
 import { shouldRerun } from './autopilot';
+import { forge, prRef } from '../shared/forge';
 
 export interface Run {
   issue: number;
@@ -101,7 +102,7 @@ export type Action =
 /** Decide the next steps for one running issue. */
 export function step(run: Run, o: Observation, lim: Limits): Action[] {
   if (o.issueClosed || o.pr?.state === 'merged') return [{ do: 'finish' }];
-  if (o.pr?.state === 'closed') return run.state === 'needs-you' ? [] : [{ do: 'state', state: 'needs-you', note: `PR #${o.pr.number} was closed without merging.` }];
+  if (o.pr?.state === 'closed') return run.state === 'needs-you' ? [] : [{ do: 'state', state: 'needs-you', note: `${prRef(o.pr.number)} was closed without merging.` }];
 
   // The author agent is still running.
   if (o.authorAlive) {
@@ -235,13 +236,13 @@ export function openQuestion(cs: ThreadComment[]): string | null {
 }
 
 export function fixPrompt(issue: number, pr: number, results: Partial<Record<ReviewKind, { verdict: string; findings: Finding[] }>>, failed: ReviewKind[], ci: string[], conflict = false): string {
-  const parts = [`Three independent reviewers and CI checked PR #${pr} for issue #${issue}. Fix every blocking finding below, run the checks, push to the same branch, and reply on the PR with what you changed, starting the comment with "agent-reply:". If you disagree with a finding, say why in that reply instead of changing the code; the next reviewers will read it.`];
-  if (conflict) parts.push(`\n## Merge conflict with the base branch\nPR #${pr} no longer merges cleanly. Fetch the base branch and merge it into your branch (never rebase or force-push), resolve every conflict keeping the intent of both sides, follow the repo's rules for lockfiles, generated files and migrations, and run the checks before you push. Do this first: CI and reviews run on the merged result.`);
+  const parts = [`Three independent reviewers and CI checked ${prRef(pr)} for issue #${issue}. Fix every blocking finding below, run the checks, push to the same branch, and reply on the ${forge().pr} with what you changed, starting the comment with "agent-reply:". If you disagree with a finding, say why in that reply instead of changing the code; the next reviewers will read it.`];
+  if (conflict) parts.push(`\n## Merge conflict with the base branch\n${prRef(pr)} no longer merges cleanly. Fetch the base branch and merge it into your branch (never rebase or force-push), resolve every conflict keeping the intent of both sides, follow the repo's rules for lockfiles, generated files and migrations, and run the checks before you push. Do this first: CI and reviews run on the merged result.`);
   for (const k of failed) {
     parts.push(`\n## ${k.toUpperCase()} review: blocking findings`);
     for (const f of results[k]?.findings ?? []) parts.push(`- **${f.title}**${f.where ? ` (${f.where})` : ''}: ${f.detail}`);
   }
-  if (ci.length) parts.push(`\n## CI is failing\n${ci.map((c) => `- ${c}`).join('\n')}\nRead the logs with \`gh pr checks ${pr}\` and \`gh run view --log-failed\`.`);
+  if (ci.length) parts.push(`\n## CI is failing\n${ci.map((c) => `- ${c}`).join('\n')}\nRead the logs with ${forge().ciLogs(pr)}.`);
   return parts.join('\n');
 }
 
