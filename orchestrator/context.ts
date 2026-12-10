@@ -7,10 +7,11 @@
  * decisions.md entries so the next fresh agent sees them too.
  */
 import { Owner, Owners, owner, owners } from '../shared/agents';
+import { forge, prRef } from '../shared/forge';
 
 /** Marker on every comment the orchestrator posts, so it never mistakes its own words for the maintainer's. */
 export const MC_MARK = '<!-- mc -->';
-/** Prefixes agents use on GitHub (they post as the maintainer's account, so the prefix is how we tell them apart). */
+/** Prefixes agents use on GitHub or GitLab (they post as the maintainer's account, so the prefix is how we tell them apart). */
 const AGENT_PREFIXES = ['agent-claim:', 'agent-release:', 'agent-request:', 'agent-question:', 'agent-reply:', 'agent-log:'];
 
 export interface Comment { id: number; body: string; created_at: string; url?: string; where: 'issue' | 'pr' }
@@ -72,7 +73,7 @@ export function contextPack(p: PackInput, key: string): string {
     out.push('', '## What the issues this depends on already built (reuse it; do not rebuild it)');
     for (const d of p.dependencies) {
       out.push(`### #${d.number} ${d.title}`);
-      if (d.pr) out.push(`Merged in PR #${d.pr.number}: ${d.pr.title}`, clip(d.pr.body, 1_500), `Files: ${d.pr.files.slice(0, 40).join(', ')}${d.pr.files.length > 40 ? ', …' : ''}`);
+      if (d.pr) out.push(`Merged in ${prRef(d.pr.number)}: ${d.pr.title}`, clip(d.pr.body, 1_500), `Files: ${d.pr.files.slice(0, 40).join(', ')}${d.pr.files.length > 40 ? ', …' : ''}`);
       else out.push('(closed without a linked PR)');
     }
   }
@@ -98,7 +99,7 @@ export interface Decision { status: 'Decided' | 'Proposed'; decision: string; re
 
 export function scribePrompt(inputs: DecisionInput[], decisionsMd: string): string {
   return [
-    `You are the decision scribe for this project. ${Owner()} (the product owner) wrote the comments below on GitHub issues and pull requests.`,
+    `You are the decision scribe for this project. ${Owner()} (the product owner) wrote the comments below on ${forge().name} issues and ${forge().kind === 'gitlab' ? 'merge requests' : 'pull requests'}.`,
     'Find every product, design or engineering DECISION in them: a choice that a future engineer or reviewer must follow (scope in or out, behaviour, a rule, a priority, a trade-off, "won\'t fix because…"). Ignore thanks, status chatter and questions without an answer.',
     'Skip anything decisions.md already records. Write each decision as one self-contained sentence or two, in the same style as the existing rows, citing requirement IDs and the issue number.',
     '',

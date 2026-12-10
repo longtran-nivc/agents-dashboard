@@ -12,6 +12,8 @@ interface State {
   repo: string | null;
   graph: Graph | null;
   source: RepoPayload['source'] | null;
+  /** The repository's web address (GitHub or GitLab), for links. */
+  webUrl: string | null;
   loading: boolean;
   error: string | null;
   version: number;
@@ -58,7 +60,7 @@ const store = {
 export const CELEBRATION_MS = 42_500;
 
 export const useMC = create<State>((set, get) => ({
-  repos: [], githubEnabled: false, repo: null, graph: null, source: null, loading: true, error: null, version: 0,
+  repos: [], githubEnabled: false, repo: null, graph: null, source: null, webUrl: null, loading: true, error: null, version: 0,
   groupBy: 'status', selected: null, hovered: null, query: '', filters: {},
   panes: { left: store.get('pane-left') !== '0', right: store.get('pane-right') !== '0' },
   agentLook: store.get('agent-look') === 'heroes' ? 'heroes' : 'robot',
@@ -107,14 +109,14 @@ export const useMC = create<State>((set, get) => ({
         }
         const live = new Set(graph.nodes.filter((n) => n.stage === 'backlog' && !n.agent.queued && !n.agent.name).map((n) => n.id));
         set({ picked: get().picked.filter((id) => live.has(id)) });
-        set({ graph, source: p.source, version: get().version + 1 });
+        set({ graph, source: p.source, webUrl: p.webUrl ?? null, version: get().version + 1 });
         return;
       }
       store.set('repo', repo);
       const seeded: FeedItem[] = graph.nodes.filter((n) => n.stage !== 'backlog').sort((a, b) => a.age - b.age).slice(0, 6)
         .map((n, i) => ({ id: n.id, status: n.status, msg: describe(n, n.stage), at: Date.now() - (14 + i * 37) * 60_000 }));
       set({
-        repo, graph, source: p.source, loading: false, error: null, version: get().version + 1,
+        repo, graph, source: p.source, webUrl: p.webUrl ?? null, loading: false, error: null, version: get().version + 1,
         groupBy: 'status', selected: null, hovered: null, query: '', filters: {}, feed: seeded, lastEvent: null,
         picked: [], orch: null, sent: {},
       });

@@ -17,7 +17,8 @@
  *     the author for up to maxFixRounds rounds before handing the issue to the maintainer;
  *  5. publishes a heartbeat to this host's mc:orchestrator issue, which Mission Control shows.
  *
- * It only talks to GitHub through the `gh` CLI you are signed in with, and never merges anything.
+ * It talks to GitHub through the `gh` CLI, or to GitLab through `glab` (--repo gitlab:group/project), signed in as you.
+ * It never merges anything unless agents.autoMerge is on.
  */
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -25,11 +26,15 @@ import { homedir, hostname } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { forgeFromRemote, parseRepoRef, prRef, setForge, forge as words, type ForgeKind } from '../shared/forge';
+import type { Forge } from './forge';
+import { githubForge } from './forge-github';
+import { gitlabForge } from './forge-gitlab';
 import {
   AGENT_STATES, Owner, Owners, QUEUED_LABEL, REPAIR_LABEL, REVIEW_KINDS, STATUS_LABEL, decodeStatus, encodeStatus, issueRunSettings, owner, owners, setOwnerName,
   type AgentState, type AgentsConfig, type OrchestratorStatus, type ReviewKind,
 } from '../shared/agents';
-import { BUSY, requestNote, behindPrs, freeSlots, DEFAULT_BUDGET, LIMIT_RESUME_PROMPT, failingChecks, rankRepairs, repairTurn, nextInterval, overBudget, lostClaim, noWorktreeSlot, nextRank, fastLane, givesUpLock, usageLimit, openQuestion, ownStatusIssue, withEffort, withModel, authorArgs, parseResult, parseSessionId, parseStartOutput, parseVerdict, pickStarts, checkBuckets, closingPr, codeChanged, inSystemService, prCi, restPr, type RestPull, step, wantsRestart, startsCommand, type Action, type Observation, type Run } from './plan';
+import { BUSY, requestNote, behindPrs, freeSlots, DEFAULT_BUDGET, LIMIT_RESUME_PROMPT, failingChecks, rankRepairs, repairTurn, nextInterval, overBudget, lostClaim, noWorktreeSlot, nextRank, fastLane, givesUpLock, usageLimit, openQuestion, ownStatusIssue, withEffort, withModel, authorArgs, parseResult, parseSessionId, parseStartOutput, parseVerdict, pickStarts, checkBuckets, closingPr, codeChanged, inSystemService, prCi, step, wantsRestart, startsCommand, type Action, type Observation, type Run } from './plan';
 import { MC_MARK, appendDecisions, contextPack, isHuman, parseDecisions, scribePrompt, type Comment, type Decision, type DecisionInput } from './context';
 import { DEFAULT_REVIEWERS, REVIEWER_DENY, REVIEWER_TOOLS, authorPrompt, reviewComment, reviewerPrompt } from './reviewers';
 import { autoMergeProtect, FLAKY_LABEL, checksPending, requiredRuns, HOLD_LABEL, MAIN_FIX_LABEL, flakyIssueBody, mainFixPrompt, mainFixResumePrompt, mainFixStep, losesMainFixLock, mergeCheck, recordFlakes, type Flake, type MainFix } from './autopilot';
@@ -39,8 +44,16 @@ const run$ = promisify(execFile);
 /* ---------- options ---------- */
 const argv = process.argv.slice(2);
 const opt = (name: string, def?: string) => { const i = argv.indexOf('--' + name); return i >= 0 ? argv[i + 1] : def; };
-const REPO = opt('repo');
 const CHECKOUT = resolve((opt('checkout', process.cwd()) as string).replace(/^~(?=\/|$)/, homedir()));
+/** owner/name (GitHub) or gitlab:group/project (GitLab); without --repo, the checkout's origin remote says which. */
+const REF = (() => {
+  const given = opt('repo');
+  if (given) return parseRepoRef(given);
+  try { const r = forgeFromRemote(execFileSync('git', ['-C', CHECKOUT, 'remote', 'get-url', 'origin'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); return r && { kind: r.kind, repo: r.repo }; } catch { return null; }
+})();
+const REPO = REF?.repo;
+const KIND: ForgeKind = REF?.kind ?? 'github';
+setForge(KIND);
 const INTERVAL = Number(opt('interval', '60'));
 const ONCE = argv.includes('--once');
 /** This orchestrator's own checkout (Mission Control's repo), and whether a supervisor restarts it when it exits: systemd sets
@@ -69,39 +82,48 @@ let changed = true;
 const HOST = opt('host', hostname().replace(/\.local$/, '')) as string;
 /** Overrides the repo's agents.maxParallel on this host only. */
 const MAX_PARALLEL = opt('max-parallel') ? Number(opt('max-parallel')) : undefined;
-if (!REPO || !/^[\w.-]+\/[\w.-]+$/.test(REPO) || (MAX_PARALLEL !== undefined && !(MAX_PARALLEL >= 0))) {
-  console.error('Usage: npm run orchestrator -- --repo owner/name [--checkout path] [--host name] [--max-parallel n] [--interval 60] [--max-interval 300] [--once]'); process.exit(1);
+if (!REPO || (MAX_PARALLEL !== undefined && !(MAX_PARALLEL >= 0))) {
+  console.error('Usage: npm run orchestrator -- --repo owner/name|gitlab:group/project [--checkout path] [--host name] [--max-parallel n] [--interval 60] [--max-interval 300] [--once]'); process.exit(1);
 }
 
-const HOME = join(homedir(), '.mission-control', REPO.replace('/', '__'));
+const HOME = join(homedir(), '.mission-control', REPO.replaceAll('/', '__'));
 const LOGS = join(HOME, 'logs');
 const STATE_FILE = join(HOME, 'state.json');
 mkdirSync(LOGS, { recursive: true });
+const forge: Forge = KIND === 'gitlab' ? gitlabForge(REPO, CHECKOUT, HOME) : githubForge(REPO, CHECKOUT);
 
 /**
  * The repo's agent settings, from origin/main rather than whatever branch the main checkout happens to be on:
  * an older feature branch there would otherwise silently drop claudeArgs (and with it every allowed tool).
  */
 let configWarned = '';
+/** The repository's default branch, as the checkout's origin says (main when it doesn't say). */
+const BASE = (() => {
+  try { return execFileSync('git', ['-C', CHECKOUT, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().replace(/^origin\//, '') || 'main'; } catch { return 'main'; }
+})();
+/** Where a repository keeps its Mission Control config: GitLab repos may use .gitlab/ instead of .github/. */
+const CONFIG_FILES = KIND === 'gitlab' ? ['.gitlab/control-center.json', '.github/control-center.json'] : ['.github/control-center.json'];
 function readAgentsConfig(): AgentsConfig | undefined {
   const parse = (txt: string) => (JSON.parse(txt) as { agents?: AgentsConfig }).agents;
   try {
-    execFileSync('git', ['-C', CHECKOUT, 'fetch', '-q', 'origin', 'main'], { stdio: 'ignore', timeout: 30_000 });
+    execFileSync('git', ['-C', CHECKOUT, 'fetch', '-q', 'origin', BASE], { stdio: 'ignore', timeout: 30_000 });
   } catch { /* offline: use the last fetched origin/main */ }
-  try {
-    const a = parse(execFileSync('git', ['-C', CHECKOUT, 'show', 'origin/main:.github/control-center.json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
-    if (a) return a;
-  } catch { /* no origin/main or no config there: fall back to the working tree */ }
-  const p = join(CHECKOUT, '.github/control-center.json');
-  const a = existsSync(p) ? parse(readFileSync(p, 'utf8')) : undefined;
-  const why = !a ? 'no "agents" block in .github/control-center.json' : !a.claudeArgs ? 'no agents.claudeArgs in .github/control-center.json' : '';
-  if (why && why !== configWarned) { configWarned = why; console.warn(`[orchestrator] ${why} (origin/main or ${CHECKOUT}); agents run with only --permission-mode acceptEdits and no allowed commands.`); }
+  for (const f of CONFIG_FILES) {
+    try {
+      const a = parse(execFileSync('git', ['-C', CHECKOUT, 'show', `origin/${BASE}:${f}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+      if (a) return a;
+    } catch { /* no origin/main or no config there: try the next, then the working tree */ }
+  }
+  const p = CONFIG_FILES.map((f) => join(CHECKOUT, f)).find((x) => existsSync(x));
+  const a = p ? parse(readFileSync(p, 'utf8')) : undefined;
+  const why = !a ? `no "agents" block in ${CONFIG_FILES[0]}` : !a.claudeArgs ? `no agents.claudeArgs in ${CONFIG_FILES[0]}` : '';
+  if (why && why !== configWarned) { configWarned = why; console.warn(`[orchestrator] ${why} (origin/${BASE} or ${CHECKOUT}); agents run with only --permission-mode acceptEdits and no allowed commands.`); }
   return a;
 }
 
 /** The repo's own scripts/agent/start.sh, or Mission Control's template when the repo has none. */
 function defaultStart(): string {
-  return existsSync(join(CHECKOUT, 'scripts/agent/start.sh')) ? 'scripts/agent/start.sh {n}' : `'${join(SELF, 'templates/agent/start.sh')}' {n}`;
+  return existsSync(join(CHECKOUT, 'scripts/agent/start.sh')) ? 'scripts/agent/start.sh {n}' : `'${join(SELF, `templates/agent/${KIND === 'gitlab' ? 'start-gitlab.sh' : 'start.sh'}`)}' {n}`;
 }
 
 function loadConfig(): Required<Pick<AgentsConfig, 'maxParallel' | 'start' | 'claudeArgs' | 'maxFixRounds' | 'stallMinutes' | 'decisionsFile' | 'effort'>> & AgentsConfig {
@@ -186,71 +208,24 @@ function note(s: State, issue: number | null, msg: string) {
 
 /**
  * Claude Code ignores a folder's allowed commands until someone has accepted its trust prompt once, so
- * unattended agents in an untrusted checkout get every git, gh and make command refused.
+ * unattended agents in an untrusted checkout get every git, gh/glab and make command refused.
  */
 function untrustedCheckout(): boolean {
   try {
     const j = JSON.parse(readFileSync(join(homedir(), '.claude.json'), 'utf8')) as { projects?: Record<string, { hasTrustDialogAccepted?: boolean }> };
-    return !j.projects?.[CHECKOUT]?.hasTrustDialogAccepted;
+    // Trusting a folder trusts what is inside it, so a checkout under a trusted folder is trusted too.
+    for (let d = CHECKOUT; ; d = dirname(d)) {
+      if (j.projects?.[d]?.hasTrustDialogAccepted) return false;
+      if (dirname(d) === d) return true;
+    }
   } catch { return false; } // no file or an unknown format: don't block, the agents will say what was refused
 }
-const TRUST_HELP = `Claude Code doesn't trust ${CHECKOUT} yet, so agents there can't run git, gh or make. Run \`claude\` in that folder once and accept the trust prompt.`;
+const TRUST_HELP = `Claude Code doesn't trust ${CHECKOUT} yet, so agents there can't run git, ${words().cli} or make. Run \`claude\` in that folder once and accept the trust prompt.`;
 
-/* ---------- GitHub through gh ---------- */
-async function gh(args: string[], input?: string): Promise<string> {
-  const child = run$('gh', args, { cwd: CHECKOUT, maxBuffer: 32 * 1024 * 1024 });
-  if (input !== undefined) { child.child.stdin?.end(input); }
-  try {
-    return (await child).stdout;
-  } catch (e) {
-    // execFile's message is only "Command failed: <command>"; gh says why on stderr (rate limit, auth, a 5xx), so keep it.
-    const err = e as Error & { stderr?: string };
-    const why = err.stderr?.trim().split('\n').slice(-2).join(' ');
-    if (why) err.message = `${err.message.split('\n')[0]}: ${why.slice(0, 300)}`;
-    throw err;
-  }
-}
-const api = async <T>(path: string, ...extra: string[]): Promise<T> => JSON.parse(await gh(['api', `repos/${REPO}/${path}`, ...extra]) || 'null') as T;
-/* PRs and checks over REST: gh's pr commands use GraphQL, whose hourly limit a busy host runs out of. */
-const prsByHead = async (branch: string) => (await api<RestPull[]>(`pulls?head=${REPO!.split('/')[0]}:${encodeURIComponent(branch)}&state=all&per_page=5`)).map(restPr);
-/** One PR with GitHub's mergeability (only the single-PR endpoint has it). */
-const prDetail = async (n: number) => restPr(await api<RestPull>(`pulls/${n}`));
-type CheckRun = { id: number; name: string; status: string; conclusion: string | null; details_url?: string };
-let checksWarned = '';
-/**
- * A commit's check runs. A token without the Checks permission (a fine-grained PAT gets 403 there) reads the same
- * runs as GitHub Actions jobs, which only need Actions read; a failure is noted once, never swallowed into "no checks"
- * (that left every PR "waiting for CI" for hours on 2026-11-29).
- */
-async function checkRuns(sha: string): Promise<CheckRun[]> {
-  try {
-    return (await api<{ check_runs: CheckRun[] }>(`commits/${sha}/check-runs?per_page=100`)).check_runs;
-  } catch (e) {
-    const why = (e as Error).message.split('\n')[0];
-    const runs = await api<{ workflow_runs: { id: number }[] }>(`actions/runs?head_sha=${sha}&per_page=50`);
-    const jobs: CheckRun[] = [];
-    for (const r of runs.workflow_runs) jobs.push(...(await api<{ jobs: (CheckRun & { html_url?: string })[] }>(`actions/runs/${r.id}/jobs?per_page=100`)).jobs.map((j) => ({ ...j, details_url: j.html_url })));
-    if (why !== checksWarned) { checksWarned = why; console.warn(`[orchestrator] check runs unreadable (${why}); reading Actions jobs instead.`); }
-    return jobs;
-  }
-}
-const prChecks = async (sha: string) => checkBuckets(await checkRuns(sha));
-
-/** Every page of a GitHub list (100 per page). A busy PR passes 100 comments, and the maintainer's newest reply is on the last page. */
-async function apiAll<T>(path: string): Promise<T[]> {
-  const out: T[] = [];
-  for (let page = 1; page <= 50; page++) {
-    const batch = await api<T[]>(`${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`);
-    out.push(...(batch ?? []));
-    if (!batch || batch.length < 100) break;
-  }
-  return out;
-}
-const comment = (n: number, body: string) => gh(['api', `repos/${REPO}/issues/${n}/comments`, '-f', `body=${MC_MARK}\n${body}`]);
-async function labels(n: number, add: string[], remove: string[]) {
-  if (add.length) await gh(['api', `repos/${REPO}/issues/${n}/labels`, ...add.flatMap((l) => ['-f', `labels[]=${l}`])]);
-  for (const l of remove) await gh(['api', '-X', 'DELETE', `repos/${REPO}/issues/${n}/labels/${encodeURIComponent(l)}`]).catch(() => undefined);
-}
+/* ---------- the code host (GitHub or GitLab, see forge.ts) ---------- */
+const prChecks = async (sha: string) => checkBuckets(await forge.checkRuns(sha));
+const comment = (n: number, body: string) => forge.comment(n, `${MC_MARK}\n${body}`);
+const labels = (n: number, add: string[], remove: string[]) => forge.labels(n, add, remove);
 async function ensureLabels() {
   const want: [string, string, string][] = [
     [QUEUED_LABEL, 'B18CFF', 'Queued for a Claude agent from Mission Control'],
@@ -262,10 +237,8 @@ async function ensureLabels() {
     ...Object.keys(AGENT_STATES).map((s) => [`agent-state:${s}`, AGENT_STATES[s as AgentState].attention ? 'FFB547' : '38C6FF', AGENT_STATES[s as AgentState].label] as [string, string, string]),
     ...REVIEW_KINDS.flatMap((k) => (['running', 'pass', 'fail'] as const).map((v) => [`review:${k}:${v}`, v === 'pass' ? '47E0A0' : v === 'fail' ? 'FF5C7A' : 'B18CFF', `${k} reviewer: ${v}`] as [string, string, string])),
   ];
-  for (const [name, color, description] of want) await gh(['label', 'create', name, '--repo', REPO!, '--color', color, '--description', description, '--force']).catch(() => undefined);
+  await forge.ensureLabels(want);
 }
-
-interface GhIssue { number: number; title: string; state: 'open' | 'closed'; labels: { name: string }[]; assignees?: { login: string }[]; pull_request?: unknown; sub_issues_summary?: { total: number; completed: number } }
 
 /* ---------- processes ---------- */
 /** Reviewers normally write something every few minutes; this much silence means one is hung. */
@@ -290,33 +263,30 @@ function claude(cwd: string, prompt: string, args: string[], tag: string, resume
 }
 
 /* ---------- context for fresh agents ---------- */
-type RawComment = { id: number; body: string; created_at: string; html_url?: string; user?: { type?: string } };
 async function comments(issue: number, pr: number | null): Promise<Comment[]> {
-  const get = (path: string, where: Comment['where']) => apiAll<RawComment>(path).then((cs) => cs.map((c) => ({ id: c.id, body: c.body ?? '', created_at: c.created_at, url: c.html_url, where, user: c.user }))).catch(() => [] as Comment[]);
+  const get = (read: Promise<{ id: number; body: string; created_at: string; html_url?: string; user?: { type?: string } }[]>, where: Comment['where']) =>
+    read.then((cs) => cs.map((c) => ({ id: c.id, body: c.body ?? '', created_at: c.created_at, url: c.html_url, where, user: c.user }))).catch(() => [] as Comment[]);
   const all = [
-    ...(await get(`issues/${issue}/comments`, 'issue')),
-    ...(pr ? await get(`issues/${pr}/comments`, 'pr') : []),
-    ...(pr ? await get(`pulls/${pr}/comments`, 'pr') : []),
+    ...(await get(forge.issueComments(issue), 'issue')),
+    ...(pr ? await get(forge.prComments(pr), 'pr') : []),
   ];
   return all.sort((a, b) => a.created_at.localeCompare(b.created_at));
 }
 async function decisionsText(cfg: ReturnType<typeof loadConfig>): Promise<string> {
-  const b64 = await gh(['api', `repos/${REPO}/contents/${cfg.decisionsFile}`, '--jq', '.content']).catch(() => '');
-  return b64 ? Buffer.from(b64.replace(/\s/g, ''), 'base64').toString('utf8') : '(no decisions file)';
+  return (await forge.fileText(cfg.decisionsFile).catch(() => null)) ?? '(no decisions file)';
 }
 /** Everything recorded about an issue, for an author or reviewer that starts with no memory. */
 async function pack(s: State, cfg: ReturnType<typeof loadConfig>, issue: number, key: string, r?: Run): Promise<string> {
-  const i = await api<{ number: number; title: string; body: string | null; labels: { name: string }[]; milestone: { title: string } | null }>(`issues/${issue}`);
-  const parent = await api<{ number: number; title: string; body: string | null }>(`issues/${issue}/parent`).catch(() => null);
-  const blockers = await api<{ number: number; title: string; state: string }[]>(`issues/${issue}/dependencies/blocked_by?per_page=100`).catch(() => []);
+  const i = await forge.issue(issue);
+  const parent = await forge.parent(issue).catch(() => null);
+  const blockers = await forge.blockedBy(issue).catch(() => []);
   const dependencies = [];
   for (const b of blockers.filter((x) => x.state === 'closed').slice(0, 8)) {
-    const prs = JSON.parse(await gh(['pr', 'list', '--repo', REPO!, '--state', 'merged', '--search', `#${b.number} in:body`, '--json', 'number,title,body,files', '--limit', '1']).catch(() => '[]')) as { number: number; title: string; body: string; files: { path: string }[] }[];
-    dependencies.push({ number: b.number, title: b.title, pr: prs[0] ? { number: prs[0].number, title: prs[0].title, body: prs[0].body, files: prs[0].files.map((f) => f.path) } : null });
+    dependencies.push({ number: b.number, title: b.title, pr: await forge.mergedPrFor(b.number).catch(() => null) });
   }
   const cs = await comments(issue, r?.pr ?? null);
   return contextPack({
-    issue: { number: i.number, title: i.title, body: i.body ?? '', labels: i.labels.map((l) => l.name), milestone: i.milestone?.title ?? null },
+    issue: { number: i.number, title: i.title, body: i.body, labels: i.labels.map((l) => l.name), milestone: i.milestone?.title ?? null },
     comments: cs, parent: parent ? { number: parent.number, title: parent.title, body: parent.body ?? '' } : null, dependencies,
     decisions: await decisionsText(cfg), pendingDecisions: s.pendingRows,
     history: r?.history, replies: r ? cs.filter((c) => c.where === 'pr' && (isHuman(c) || c.body.startsWith('agent-reply:'))) : undefined,
@@ -334,7 +304,7 @@ async function readOwnerComments(s: State, r: Run) {
   (r.peNotes ??= []).push(...fresh.map((c) => c.body));
   note(s, r.issue, `${Owner()} commented (${fresh.length}): queued for the agent and the decision log`);
 }
-const peBlock = (notes: string[]) => `${Owner()} commented on GitHub:\n\n${notes.map((b) => `> ${b.replace(/\n/g, '\n> ')}`).join('\n\n')}\n\nThese are decisions: follow them.`;
+const peBlock = (notes: string[]) => `${Owner()} commented on ${words().name}:\n\n${notes.map((b) => `> ${b.replace(/\n/g, '\n> ')}`).join('\n\n')}\n\nThese are decisions: follow them.`;
 
 /** An issue waiting for the maintainer gets their answer: the author carries on, and the PR is reviewed afresh with the decision in context. */
 async function answerWaiting(s: State, r: Run, cfg: ReturnType<typeof loadConfig>): Promise<boolean> {
@@ -413,21 +383,21 @@ async function recordDecisions(s: State, cfg: ReturnType<typeof loadConfig>, ds:
   const branch = 'mc/decisions';
   // Reuse the open decisions PR, whichever host opened it (GitHub, not this host's state, is the truth when
   // several orchestrators run); once it has merged or closed, start a fresh branch from main.
-  const openPR = (await prsByHead(branch)).find((p) => p.state === 'OPEN')?.number ?? null;
+  const openPR = (await forge.prsByHead(branch)).find((p) => p.state === 'OPEN')?.number ?? null;
   const open = !!openPR;
   s.decisionsPR = openPR;
   // The branch's tip now, so a recreate never overwrites rows another host pushed a moment ago.
   const tip = (await run$('git', ['-C', CHECKOUT, 'ls-remote', 'origin', `refs/heads/${branch}`])).stdout.split(/\s/)[0] ?? '';
   if (!existsSync(wt)) await run$('git', ['-C', CHECKOUT, 'worktree', 'add', '-f', '--detach', wt]);
-  await run$('git', ['-C', wt, 'fetch', '-q', 'origin', 'main', ...(open ? [`+refs/heads/${branch}:refs/remotes/origin/${branch}`] : [])]);
+  await run$('git', ['-C', wt, 'fetch', '-q', 'origin', BASE, ...(open ? [`+refs/heads/${branch}:refs/remotes/origin/${branch}`] : [])]);
   // -f: this worktree is the orchestrator's own, so drop anything a failed attempt left behind.
   if (open) await run$('git', ['-C', wt, 'checkout', '-q', '-f', '-B', branch, `origin/${branch}`]);
-  else await run$('git', ['-C', wt, 'checkout', '-q', '-f', '-B', branch, 'origin/main']);
+  else await run$('git', ['-C', wt, 'checkout', '-q', '-f', '-B', branch, `origin/${BASE}`]);
   const file = join(wt, cfg.decisionsFile);
   // A repo's first decision creates the file.
-  if (!existsSync(file)) { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, '# Decisions\n\nDecisions recorded from GitHub comments by the Mission Control orchestrator.\n'); }
+  if (!existsSync(file)) { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, `# Decisions\n\nDecisions recorded from ${words().name} comments by the Mission Control orchestrator.\n`); }
   // Rows still waiting in the open PR (from any host), for the context packs.
-  const mainRows = new Set((await run$('git', ['-C', wt, 'show', `origin/main:${cfg.decisionsFile}`]).catch(() => ({ stdout: '' }))).stdout.split('\n'));
+  const mainRows = new Set((await run$('git', ['-C', wt, 'show', `origin/${BASE}:${cfg.decisionsFile}`]).catch(() => ({ stdout: '' }))).stdout.split('\n'));
   s.pendingRows = readFileSync(file, 'utf8').split('\n').filter((l) => /^\| D-\d+ \|/.test(l) && !mainRows.has(l));
   const { md, ids } = appendDecisions(readFileSync(file, 'utf8'), ds, new Date().toISOString().slice(0, 10));
   writeFileSync(file, md);
@@ -441,12 +411,11 @@ async function recordDecisions(s: State, cfg: ReturnType<typeof loadConfig>, ds:
   await run$('git', ['-C', wt, 'push', '-q', ...(open ? [] : [`--force-with-lease=refs/heads/${branch}:${tip}`]), 'origin', `HEAD:${branch}`]);
   s.pendingRows.push(...rows);
   if (!s.decisionsPR) {
-    const body = [`Decisions ${owner()} made in GitHub comments, captured by the Mission Control orchestrator so that every fresh agent and reviewer reads them. Each row cites its source. Edit or delete rows before merging if the wording is off.`, '', ...issues.map((n) => `Refs #${n}`), '', MC_MARK].join('\n');
-    const url = (await gh(['pr', 'create', '--repo', REPO!, '--head', branch, '--base', 'main', '--title', `Record decisions from ${owners()} comments`, '--body', body])).trim();
-    s.decisionsPR = Number(url.split('/').pop());
+    const body = [`Decisions ${owner()} made in ${words().name} comments, captured by the Mission Control orchestrator so that every fresh agent and reviewer reads them. Each row cites its source. Edit or delete rows before merging if the wording is off.`, '', ...issues.map((n) => `Refs #${n}`), '', MC_MARK].join('\n');
+    s.decisionsPR = await forge.createPr(branch, BASE, `Record decisions from ${owners()} comments`, body);
   }
-  for (const n of issues) await comment(n, `Recorded as ${ids.join(', ')} in the decision log (PR #${s.decisionsPR}). Agents and reviewers will follow it from now on.`);
-  note(s, null, `recorded ${ids.join(', ')} in PR #${s.decisionsPR}`);
+  for (const n of issues) await comment(n, `Recorded as ${ids.join(', ')} in the decision log (${prRef(s.decisionsPR)}). Agents and reviewers will follow it from now on.`);
+  note(s, null, `recorded ${ids.join(', ')} in ${prRef(s.decisionsPR)}`);
 }
 
 /* ---------- one check ---------- */
@@ -455,13 +424,13 @@ async function tick(s: State) {
   const lim = { maxFixRounds: cfg.maxFixRounds, stallMinutes: cfg.stallMinutes };
 
   // 1. The queue, and each item's dependencies.
-  const queued = (await api<GhIssue[]>(`issues?state=open&labels=${encodeURIComponent(QUEUED_LABEL)}&per_page=100`)).filter((i) => !i.pull_request && !s.runs.some((r) => r.issue === i.number));
+  const queued = (await forge.openIssues(QUEUED_LABEL)).filter((i) => !s.runs.some((r) => r.issue === i.number));
   const queue: { issue: number; key: string; title: string; requestedAt: string; waitingOn: number[]; rank: number; note?: string }[] = [];
   for (const i of queued) {
-    const blockers = await api<GhIssue[]>(`issues/${i.number}/dependencies/blocked_by?per_page=100`).catch(() => [] as GhIssue[]);
-    const subs = i.sub_issues_summary ? i.sub_issues_summary.total - i.sub_issues_summary.completed : 0;
+    const blockers = await forge.blockedBy(i.number).catch(() => []);
+    const subs = i.openSubIssues;
     const waitingOn = blockers.filter((b) => b.state === 'open').map((b) => b.number);
-    const comments = await apiAll<{ body: string; created_at: string }>(`issues/${i.number}/comments`);
+    const comments = await forge.issueComments(i.number);
     const req = [...comments].reverse().find((c) => c.body.startsWith('agent-request:'));
     const noteText = req ? requestNote(req.body) : undefined;
     if (subs > 0) {
@@ -489,7 +458,7 @@ async function tick(s: State) {
     const q = queue.find((x) => x.issue === n)!;
     // Another host may have started it since this check read the queue.
     if (!(await allow(s, cfg, null, 'other'))) break;
-    const now = await api<GhIssue>(`issues/${n}`).catch(() => null);
+    const now = await forge.issue(n).catch(() => null);
     if (!now || now.state !== 'open' || !now.labels.some((l) => l.name === QUEUED_LABEL)) { note(s, n, 'skipped: no longer queued (another orchestrator host may have taken it)'); continue; }
     try {
       const out = await run$('bash', ['-lc', cfg.start.replace(/\{n\}/g, String(n))], { cwd: CHECKOUT, maxBuffer: 4 * 1024 * 1024 });
@@ -550,9 +519,9 @@ async function syncBehind(s: State) {
   if (Date.now() - lastSyncScan < 5 * 60_000) return;
   lastSyncScan = Date.now();
   const owned = [...s.runs.map((r) => r.pr ?? 0), s.mainFix?.pr ?? 0, s.decisionsPR ?? 0];
-  const open = (await api<RestPull[]>('pulls?state=open&per_page=50')).filter((p) => !p.draft && !owned.includes(p.number));
+  const open = (await forge.openPrs()).filter((p) => !p.draft && !owned.includes(p.number));
   const prs = [];
-  for (const p of open) prs.push(await prDetail(p.number));
+  for (const p of open) prs.push(await forge.pr(p.number));
   const cands = [];
   for (const p of prs) {
     if (p.mergeStateStatus !== 'BEHIND') continue;
@@ -561,10 +530,10 @@ async function syncBehind(s: State) {
   for (const n of behindPrs(cands, owned, !mainState.failing.length && !mainState.pending, 3)) {
     const sha = prs.find((p) => p.number === n)!.headRefOid;
     try {
-      await gh(['api', '-X', 'PUT', `repos/${REPO}/pulls/${n}/update-branch`, '-f', `expected_head_sha=${sha}`]);
-      note(s, null, `PR #${n} was only behind the base branch: merged it in; CI runs again`);
+      await forge.updateBranch(n, sha);
+      note(s, null, `${prRef(n)} was only behind the base branch: merged it in; CI runs again`);
     } catch (e) {
-      note(s, null, `couldn't update PR #${n} with the base branch: ${(e as Error).message.split('\n')[0]}`);
+      note(s, null, `couldn't update ${prRef(n)} with the base branch: ${(e as Error).message.split('\n')[0]}`);
     }
   }
 }
@@ -573,26 +542,25 @@ async function observe(r: Run): Promise<Observation> {
   const log = readLog(r.log);
   r.sessionId ??= parseSessionId(log);
   const authorAlive = alive(r.pid);
-  const issue = await api<GhIssue>(`issues/${r.issue}`);
-  const prs = await prsByHead(r.branch);
+  const issue = await forge.issue(r.issue);
+  const prs = await forge.prsByHead(r.branch);
   let p = prs.find((x) => x.state === 'OPEN') ?? prs.find((x) => x.state === 'MERGED') ?? prs[0];
   // No PR on the agent's branch: the agent may be working on a PR opened from another branch that closes this issue.
   // (The search API has a tight limit, so only once the author has stopped or the run already knows its PR.)
   if ((!p || p.state === 'CLOSED') && (!authorAlive || r.pr)) {
-    const found = r.pr ? [await prDetail(r.pr).catch(() => null)].filter((x) => !!x) as Awaited<ReturnType<typeof prDetail>>[]
-      : (JSON.parse(await gh(['api', `search/issues?q=${encodeURIComponent(`repo:${REPO} is:pr ${r.issue} in:body`)}&per_page=10`]).catch(() => '{"items":[]}')) as { items: { number: number; state: string; body: string | null; pull_request?: { merged_at: string | null } }[] }).items
-        .map((i) => ({ number: i.number, state: (i.pull_request?.merged_at ? 'MERGED' : i.state === 'open' ? 'OPEN' : 'CLOSED') as 'OPEN' | 'CLOSED' | 'MERGED', body: i.body ?? '' }));
+    const found = r.pr ? [await forge.pr(r.pr).catch(() => null)].filter((x) => !!x) as Awaited<ReturnType<typeof forge.pr>>[]
+      : await forge.prsMentioning(r.issue).catch(() => []);
     const hit = closingPr(r.issue, found);
-    if (hit) p = await prDetail(hit.number);
+    if (hit) p = await forge.pr(hit.number);
   }
   // The list endpoint has no mergeability: read the open PR itself.
-  if (p && p.state === 'OPEN') p = await prDetail(p.number);
+  if (p && p.state === 'OPEN') p = await forge.pr(p.number);
   let ci: Observation['ci'] = null;
   if (p && p.state === 'OPEN') ci = prCi(await prChecks(p.headRefOid).catch(() => []));
   // A head that may be our own merge of the base branch: read its parents so step() can tell.
   let headParents: string[] | undefined;
   if (p && p.state === 'OPEN' && r.syncFrom && p.headRefOid !== r.reviewedSha) {
-    headParents = await api<{ parents: { sha: string }[] }>(`commits/${p.headRefOid}`).then((c) => c.parents.map((x) => x.sha)).catch(() => undefined);
+    headParents = await forge.commitParents(p.headRefOid).catch(() => undefined);
   }
   const reviewers: Observation['reviewers'] = {};
   let limitedUntil: number | null = null;
@@ -686,7 +654,7 @@ async function sweepWorktrees(s: State): Promise<number> {
     if (keep.has(resolve(dir))) continue;
     const n = (() => { try { return Number(readFileSync(join(dir, '.agent-issue'), 'utf8').trim()); } catch { return 0; } })();
     if (!n) continue;
-    const closed = await api<GhIssue>(`issues/${n}`).then((i) => i.state === 'closed').catch(() => false);
+    const closed = await forge.issue(n).then((i) => i.state === 'closed').catch(() => false);
     if (!closed) continue;
     const msg = await removeWorktree(dir, true);
     note(s, n, `stale worktree: ${msg}`);
@@ -712,11 +680,11 @@ async function act(s: State, r: Run, a: Action, o: Observation, cfg: ReturnType<
       // GitHub merges the base branch into the PR branch (never a rebase), so the reviewed commits stay as they are.
       r.syncFrom = a.sha;
       try {
-        await gh(['api', '-X', 'PUT', `repos/${REPO}/pulls/${o.pr!.number}/update-branch`, '-f', `expected_head_sha=${a.sha}`]);
-        note(s, r.issue, `PR #${o.pr!.number} was behind the base branch: merged it in; CI runs again, reviews carry over`);
+        await forge.updateBranch(o.pr!.number, a.sha);
+        note(s, r.issue, `${prRef(o.pr!.number)} was behind the base branch: merged it in; CI runs again, reviews carry over`);
       } catch (e) {
         delete r.syncFrom; // try again next pass instead of waiting for a head that will never come
-        note(s, r.issue, `couldn't update PR #${o.pr!.number} with the base branch: ${(e as Error).message.split('\n')[0]}`);
+        note(s, r.issue, `couldn't update ${prRef(o.pr!.number)} with the base branch: ${(e as Error).message.split('\n')[0]}`);
       }
       return;
     }
@@ -724,9 +692,7 @@ async function act(s: State, r: Run, a: Action, o: Observation, cfg: ReturnType<
       // One re-run of the failed jobs on this head (they pass on the default branch), before the agent is woken.
       (r.rerunShas ??= []).push(a.sha); r.rerunShas = r.rerunShas.slice(-20);
       r.rerun = { sha: a.sha, checks: a.checks };
-      const runs = { check_runs: await checkRuns(a.sha) };
-      const ids = [...new Set(runs.check_runs.filter((c) => c.conclusion === 'failure' || c.conclusion === 'timed_out').map((c) => c.details_url?.match(/\/runs\/(\d+)/)?.[1]).filter(Boolean))] as string[];
-      for (const id of ids) await gh(['run', 'rerun', id, '--failed', '--repo', REPO!]).catch((e) => note(s, r.issue, `couldn't re-run ${id}: ${(e as Error).message.split('\n')[0]}`));
+      await forge.rerunFailed(a.sha).catch((e) => note(s, r.issue, `couldn't re-run the failed jobs: ${(e as Error).message.split('\n')[0]}`));
       note(s, r.issue, `CI failed on ${a.checks.join(', ')}, which pass on ${mainState.branch}: re-ran the failed jobs once before waking the agent`);
       return;
     }
@@ -744,13 +710,13 @@ async function act(s: State, r: Run, a: Action, o: Observation, cfg: ReturnType<
       return;
     }
     case 'finish': {
-      if (r.repairing) await releaseRepair(s, r, `PR #${r.pr ?? '?'} is merged`);
+      if (r.repairing) await releaseRepair(s, r, `${prRef(r.pr ?? '?')} is merged`);
       await labels(r.issue, [], [`agent-state:${r.state}`]);
       s.runs = s.runs.filter((x) => x !== r);
       if (a.note) await comment(r.issue, `**Done.** ${a.note}`);
       // Free the worktree too, or the start command still counts it against its nine slots.
       note(s, r.issue, await removeWorktree(r.dir, !a.note));
-      note(s, r.issue, a.note ? 'done: released without a PR, slot freed' : `done: PR #${r.pr ?? '?'} merged, slot freed`);
+      note(s, r.issue, a.note ? 'done: released without a PR, slot freed' : `done: ${prRef(r.pr ?? '?')} merged, slot freed`);
       return;
     }
     case 'review': {
@@ -764,7 +730,7 @@ async function act(s: State, r: Run, a: Action, o: Observation, cfg: ReturnType<
       // Bring the worktree to the PR head the reviewers should see.
       await run$('git', ['-C', r.dir, 'fetch', '-q', 'origin', r.branch]).catch(() => undefined);
       await run$('git', ['-C', r.dir, 'merge', '-q', '--ff-only', 'FETCH_HEAD']).catch(() => undefined);
-      const base = (await api<{ base: { ref: string } }>(`pulls/${o.pr!.number}`).then((x) => x.base.ref).catch(() => 'main')) || 'main';
+      const base = (await forge.pr(o.pr!.number).then((x) => x.base).catch(() => 'main')) || 'main';
       const scratch = join(HOME, 'review', r.key, a.sha.slice(0, 7));
       mkdirSync(scratch, { recursive: true });
       const ctx = await pack(s, cfg, r.issue, r.key, r);
@@ -772,14 +738,14 @@ async function act(s: State, r: Run, a: Action, o: Observation, cfg: ReturnType<
       for (const k of REVIEW_KINDS) {
         const rc = { ...DEFAULT_REVIEWERS[k], ...cfg.reviewers?.[k] };
         const prompt = reviewerPrompt(k, { repo: REPO!, issue: r.issue, title: r.title, pr: o.pr!.number, sha: a.sha, base: `origin/${base}`, sources: rc.sources, scratch, instructions: rc.instructions, pack: ctx });
-        const args = withModel(withEffort(['--allowedTools', ...REVIEWER_TOOLS[k], '--disallowedTools', ...REVIEWER_DENY, ...(rc.claudeArgs ?? [])], r.effort ?? cfg.effort), r.model ?? cfg.model);
+        const args = withModel(withEffort(['--allowedTools', ...REVIEWER_TOOLS[k], ...words().reviewTools, '--disallowedTools', ...REVIEWER_DENY, ...words().reviewDeny, ...(rc.claudeArgs ?? [])], r.effort ?? cfg.effort), r.model ?? cfg.model);
         const p = claude(r.dir, prompt, args, `${r.key}-review-${k}`);
         r.reviews[k] = { pid: p.pid, log: p.log, verdict: 'running' };
       }
       r.reviewedSha = a.sha;
       await labels(r.issue, REVIEW_KINDS.map((k) => `review:${k}:running`), old.filter((l) => !l.endsWith(':running')));
       await setState(s, r, 'reviewing');
-      note(s, r.issue, `3 fresh reviewers started on ${a.sha.slice(0, 7)} (PR #${o.pr!.number})`);
+      note(s, r.issue, `3 fresh reviewers started on ${a.sha.slice(0, 7)} (${prRef(o.pr!.number)})`);
       return;
     }
     case 'record-reviews': {
@@ -789,7 +755,7 @@ async function act(s: State, r: Run, a: Action, o: Observation, cfg: ReturnType<
         rv.verdict = v.verdict; rv.findings = v.findings;
         (r.history ??= []).push({ round: r.round + 1, kind: k as ReviewKind, verdict: v.verdict, findings: v.findings });
         await labels(r.issue, [`review:${k}:${v.verdict}`], [`review:${k}:running`]);
-        await gh(['pr', 'comment', String(o.pr!.number), '--repo', REPO!, '--body', reviewComment(k as ReviewKind, r.reviewedSha ?? '', v, r.round + 1)]);
+        await forge.prComment(o.pr!.number, reviewComment(k as ReviewKind, r.reviewedSha ?? '', v, r.round + 1));
         note(s, r.issue, `${k} review: ${v.verdict}${v.findings.length ? ` (${v.findings.length} blocking)` : ''}`);
       }
       return;
@@ -818,7 +784,7 @@ async function act(s: State, r: Run, a: Action, o: Observation, cfg: ReturnType<
 /* ---------- the repair queue ---------- */
 /** A next:N issue's failing PR is fixed without waiting for the repair lock (noted once per run). */
 async function priorityRepair(s: State, r: Run): Promise<boolean> {
-  const labelsNow = await api<GhIssue>(`issues/${r.issue}`).then((i) => i.labels.map((l) => l.name)).catch(() => [] as string[]);
+  const labelsNow = await forge.issue(r.issue).then((i) => i.labels.map((l) => l.name)).catch(() => [] as string[]);
   if (!fastLane(labelsNow, mainState.failing)) return false;
   if (!r.fastLaned) { r.fastLaned = true; note(s, r.issue, 'a next:N priority: its PR is fixed now, without waiting for the repair queue'); }
   return true;
@@ -838,18 +804,17 @@ async function repairQueue(s: State) {
   const mine = s.runs.map((r) => r.issue);
   // A holder whose agent has gone quiet gives the lock up, so the PRs behind it aren't waiting on nobody.
   for (const r of s.runs) if (r.repairing && r.state === 'stalled' && givesUpLock(r.state)) await releaseRepair(s, r, 'its agent has gone quiet');
-  const holders = async () => (await api<GhIssue[]>(`issues?state=open&labels=${encodeURIComponent(REPAIR_LABEL)}&per_page=100`)).filter((i) => !i.pull_request).map((i) => i.number);
+  const holders = async () => (await forge.openIssues(REPAIR_LABEL)).map((i) => i.number);
   let held = await holders();
-  const branch = (await gh(['api', `repos/${REPO}`, '--jq', '.default_branch']).catch(() => '')).trim() || 'main';
-  const branchSha = (await gh(['api', `repos/${REPO}/commits/${branch}`, '--jq', '.sha']).catch(() => '')).trim();
-  const all = { check_runs: branchSha ? await checkRuns(branchSha).catch(() => []) : [] };
+  const branch = await forge.defaultBranch();
+  const branchSha = await forge.branchSha(branch);
+  const all = { check_runs: branchSha ? await forge.checkRuns(branchSha).catch(() => []) : [] };
   // Only the checks the branch's rules require decide whether it is red: a deploy that runs on every push, and
   // fails for reasons outside the code, must not hold every PR or start the main fixer.
-  const required = await api<{ type: string; parameters?: { required_status_checks?: { context: string }[] } }[]>(`rules/branches/${branch}`)
-    .then((rs) => rs.flatMap((r) => (r.type === 'required_status_checks' ? r.parameters?.required_status_checks ?? [] : []).map((c) => c.context))).catch(() => [] as string[]);
+  const required = await forge.requiredChecks(branch);
   const checks = { check_runs: requiredRuns(all.check_runs, required) };
   const mainFailing = failingChecks(checks.check_runs).map((c) => `${branch}: ${c}`);
-  const mainSha = (await gh(['api', `repos/${REPO}/commits/${branch}`, '--jq', '.sha']).catch(() => '')).trim();
+  const mainSha = await forge.branchSha(branch);
   mainState = {
     branch, sha: mainSha, failing: failingChecks(checks.check_runs),
     passing: [...new Set(all.check_runs.filter((c) => c.status === 'completed' && (c.conclusion === 'success' || c.conclusion === 'skipped' || c.conclusion === 'neutral')).map((c) => c.name))],
@@ -858,15 +823,15 @@ async function repairQueue(s: State) {
   const waiting = s.runs.filter((r) => r.state === 'repair-queued' && r.pr);
   let ranked = waiting.map((r) => r.issue);
   if (!mainFailing.length && !held.length && waiting.length > 1) {
-    const files = async (n: number) => (await apiAll<{ filename: string }>(`pulls/${n}/files`)).map((f) => f.filename);
-    const open = (await api<{ number: number }[]>('pulls?state=open&per_page=50')).slice(0, 30);
+    const files = (n: number) => forge.prFiles(n);
+    const open = (await forge.openPrs()).slice(0, 30);
     const openPrs = [];
     for (const p of open) openPrs.push({ number: p.number, files: await files(p.number).catch(() => []) });
     const cands = [];
     for (const r of waiting) {
-      const blocking = await api<GhIssue[]>(`issues/${r.issue}/dependencies/blocking?per_page=100`).catch(() => [] as GhIssue[]);
+      const blocking = await forge.blocking(r.issue).catch(() => []);
       cands.push({ issue: r.issue, pr: r.pr!, files: openPrs.find((p) => p.number === r.pr)?.files ?? [], blocks: blocking.filter((b) => b.state === 'open').length,
-        rank: await api<GhIssue>(`issues/${r.issue}`).then((i) => nextRank(i.labels.map((l) => l.name))).catch(() => Infinity) });
+        rank: await forge.issue(r.issue).then((i) => nextRank(i.labels.map((l) => l.name))).catch(() => Infinity) });
     }
     ranked = rankRepairs(cands, openPrs);
   }
@@ -901,13 +866,13 @@ async function newKey(prefix: string): Promise<string | null> {
 
 /** One issue to stabilize a check that keeps flaking, queued for an agent. */
 async function openFlakyIssue(s: State, check: string) {
-  const open = await api<GhIssue[]>(`issues?state=open&labels=${encodeURIComponent(FLAKY_LABEL)}&per_page=50`).catch(() => [] as GhIssue[]);
+  const open = await forge.openIssues(FLAKY_LABEL).catch(() => []);
   (s.flakyReported ??= {})[check] = Date.now();
   if (open.some((i) => i.title.includes(`\`${check}\``))) return;
   const key = await newKey('ENG');
   const title = `${key ? key + ': ' : ''}Stabilize the flaky CI check \`${check}\``;
-  const made = JSON.parse(await gh(['api', `repos/${REPO}/issues`, '-f', `title=${title}`, '-f', `body=${flakyIssueBody(check, s.flakes ?? [], REPO!)}`, '-f', `labels[]=${FLAKY_LABEL}`, '-f', `labels[]=${QUEUED_LABEL}`])) as { number: number };
-  note(s, made.number, `opened to stabilize the flaky check ${check}, queued for an agent`);
+  const made = await forge.createIssue(title, flakyIssueBody(check, s.flakes ?? [], REPO!), [FLAKY_LABEL, QUEUED_LABEL]);
+  note(s, made, `opened to stabilize the flaky check ${check}, queued for an agent`);
 }
 
 /**
@@ -921,22 +886,22 @@ async function mainFixer(s: State, cfg: ReturnType<typeof loadConfig>) {
   // A red default branch right after this host merged a PR: say so on that PR's issue, once.
   if (m.failing.length && s.lastMerge && !s.lastMerge.flagged && s.lastMerge.sha === m.sha) {
     s.lastMerge.flagged = true;
-    await comment(s.lastMerge.issue, `**${m.branch} went red right after the orchestrator merged PR #${s.lastMerge.pr}** (${m.failing.join(', ')}). Auto-merge waits until ${m.branch} is green, and the main fixer takes over if it stays red.`).catch(() => undefined);
+    await comment(s.lastMerge.issue, `**${m.branch} went red right after the orchestrator merged ${prRef(s.lastMerge.pr)}** (${m.failing.join(', ')}). Auto-merge waits until ${m.branch} is green, and the main fixer takes over if it stays red.`).catch(() => undefined);
   }
   const f = s.mainFix ?? null;
-  const locks = (await api<(GhIssue & { body: string | null })[]>(`issues?state=open&labels=${encodeURIComponent(MAIN_FIX_LABEL)}&per_page=20`)).filter((i) => !i.pull_request);
+  const locks = await forge.openIssues(MAIN_FIX_LABEL);
   let fixPr: Parameters<typeof mainFixStep>[0]['fixPr'] = null;
   if (f?.pr) {
-    const p = await api<{ number: number; state: string; merged_at: string | null; head: { sha: string } }>(`pulls/${f.pr}`);
+    const p = await forge.pr(f.pr);
     let ci: { ok: boolean; failing: string[] } | null = null;
-    if (p.state === 'open') {
-      const runs = { check_runs: await checkRuns(p.head.sha) };
+    if (p.state === 'OPEN') {
+      const runs = { check_runs: await forge.checkRuns(p.headRefOid) };
       ci = !runs.check_runs.length || runs.check_runs.some((c) => c.status !== 'completed') ? null : { ok: !failingChecks(runs.check_runs).length, failing: failingChecks(runs.check_runs) };
     }
-    fixPr = { number: p.number, state: p.merged_at ? 'merged' : p.state === 'open' ? 'open' : 'closed', ci };
+    fixPr = { number: p.number, state: p.state === 'MERGED' ? 'merged' : p.state === 'OPEN' ? 'open' : 'closed', ci };
   } else if (f && !alive(f.pid)) {
     // The fixer may have opened its PR: find it by branch.
-    const prs = await api<{ number: number }[]>(`pulls?state=all&head=${encodeURIComponent(REPO!.split('/')[0] + ':' + f.branch)}&per_page=5`).catch(() => []);
+    const prs = await forge.prsByHead(f.branch).catch(() => []);
     if (prs[0]) { f.pr = prs[0].number; return; }
   }
   const a = mainFixStep({
@@ -946,7 +911,7 @@ async function mainFixer(s: State, cfg: ReturnType<typeof loadConfig>) {
   const why = a.do === 'none' ? a.why ?? '' : a.do;
   if (why !== s.mainFixWhy) { s.mainFixWhy = why; if (why && m.failing.length) note(s, f?.issue ?? null, `main fixer: ${why}`); }
   if (a.do === 'clear') {
-    if (f?.issue) { await comment(f.issue, `${m.branch} is green again. Closing.`).catch(() => undefined); await gh(['api', '-X', 'PATCH', `repos/${REPO}/issues/${f.issue}`, '-f', 'state=closed']).catch(() => undefined); }
+    if (f?.issue) { await comment(f.issue, `${m.branch} is green again. Closing.`).catch(() => undefined); await forge.closeIssue(f.issue).catch(() => undefined); }
     if (f?.dir) await run$('git', ['-C', CHECKOUT, 'worktree', 'remove', '--force', f.dir]).catch(() => undefined);
     s.mainFix = null;
     note(s, f?.issue ?? null, `main fixer: ${a.why}`);
@@ -959,14 +924,14 @@ async function mainFixer(s: State, cfg: ReturnType<typeof loadConfig>) {
     f.rounds += 1;
     const p = claude(f.dir, mainFixResumePrompt(f.pr, a.failing), cfg.claudeArgs, `main-fix-${f.sha.slice(0, 7)}-r${f.rounds}`, f.sessionId);
     f.pid = p.pid; f.log = p.log;
-    note(s, f.issue, `main fixer: PR #${f.pr} fails ${a.failing.join(', ')}; sent back to the fixer (round ${f.rounds})`);
+    note(s, f.issue, `main fixer: ${prRef(f.pr)} fails ${a.failing.join(', ')}; sent back to the fixer (round ${f.rounds})`);
   } else if (a.do === 'start') {
     if (!(await allow(s, cfg, null, 'other'))) return;
     const sha7 = m.sha.slice(0, 7);
-    const issue = JSON.parse(await gh(['api', `repos/${REPO}/issues`, '-f', `title=${m.branch} is red: ${a.checks.join(', ')}`, '-f', `body=${MC_MARK}\nThe checks ${a.checks.map((c) => '`' + c + '`').join(', ')} fail on \`${m.branch}\` at ${m.sha}, so every open PR inherits the failure and the repair queue holds. The orchestrator on ${HOST} started a fixer agent; its PR will close this issue. ${Owner()} merges it.`, '-f', `labels[]=${MAIN_FIX_LABEL}`])) as { number: number };
+    const issue = { number: await forge.createIssue(`${m.branch} is red: ${a.checks.join(', ')}`, `${MC_MARK}\nThe checks ${a.checks.map((c) => '`' + c + '`').join(', ')} fail on \`${m.branch}\` at ${m.sha}, so every open ${words().pr} inherits the failure and the repair queue holds. The orchestrator on ${HOST} started a fixer agent; its ${words().pr} will close this issue. ${Owner()} merges it.`, [MAIN_FIX_LABEL]) };
     // Two hosts may open one at once: the lowest number keeps the lock.
-    const again = (await api<GhIssue[]>(`issues?state=open&labels=${encodeURIComponent(MAIN_FIX_LABEL)}&per_page=20`)).filter((i) => !i.pull_request).map((i) => i.number);
-    if (losesMainFixLock(issue.number, again)) { await gh(['api', '-X', 'PATCH', `repos/${REPO}/issues/${issue.number}`, '-f', 'state=closed', '-f', 'state_reason=not_planned']).catch(() => undefined); return; }
+    const again = (await forge.openIssues(MAIN_FIX_LABEL)).map((i) => i.number);
+    if (losesMainFixLock(issue.number, again)) { await forge.closeIssue(issue.number, true).catch(() => undefined); return; }
     const branch = `mc/fix-main-${sha7}`;
     const dir = join(HOME, 'worktrees', `fix-main-${sha7}`);
     await run$('git', ['-C', CHECKOUT, 'fetch', '-q', 'origin', m.branch]);
@@ -981,27 +946,27 @@ async function mainFixer(s: State, cfg: ReturnType<typeof loadConfig>) {
 /** Merge a ready PR on its own when every safeguard holds (agents.autoMerge; app code only). */
 async function autoMerge(s: State, r: Run, o: Observation, cfg: ReturnType<typeof loadConfig>) {
   const pr = o.pr!;
-  const p = await api<{ head: { ref: string; sha: string }; labels: { name: string }[] }>(`pulls/${pr.number}`);
-  const issue = await api<GhIssue>(`issues/${r.issue}`);
-  const files = (await apiAll<{ filename: string; previous_filename?: string }>(`pulls/${pr.number}/files`)).flatMap((f) => [f.filename, ...(f.previous_filename ? [f.previous_filename] : [])]);
+  const p = await forge.pr(pr.number);
+  const issue = await forge.issue(r.issue);
+  const files = await forge.prFiles(pr.number);
   const verdict = mergeCheck({
-    enabled: true, state: r.state, reviewedSha: r.reviewedSha, headSha: p.head.sha, headBranch: p.head.ref, ci: o.ci, behind: !!o.behind, conflict: !!o.conflict,
-    labels: [...p.labels, ...issue.labels].map((l) => l.name), files, protect: autoMergeProtect(cfg.autoMerge), peNotes: r.peNotes?.length ?? 0,
+    enabled: true, state: r.state, reviewedSha: r.reviewedSha, headSha: p.headRefOid, headBranch: p.headRef, ci: o.ci, behind: !!o.behind, conflict: !!o.conflict,
+    labels: [...p.labels, ...issue.labels.map((l) => l.name)], files, protect: autoMergeProtect(cfg.autoMerge), peNotes: r.peNotes?.length ?? 0,
     main: { failing: mainState.failing, pending: mainState.pending },
   });
   if (!verdict.merge) {
-    if (r.mergeWhy !== verdict.why) { r.mergeWhy = verdict.why; note(s, r.issue, `not merging PR #${pr.number} on its own: ${verdict.why}`); }
+    if (r.mergeWhy !== verdict.why) { r.mergeWhy = verdict.why; note(s, r.issue, `not merging ${prRef(pr.number)} on its own: ${verdict.why}`); }
     return;
   }
   try {
-    const res = JSON.parse(await gh(['api', '-X', 'PUT', `repos/${REPO}/pulls/${pr.number}/merge`, '-f', 'merge_method=merge', '-f', `sha=${p.head.sha}`])) as { sha: string };
+    const res = { sha: await forge.merge(pr.number, p.headRefOid) };
     s.lastMerge = { pr: pr.number, issue: r.issue, sha: res.sha, at: Date.now() };
     // The default branch changed: wait for its checks before the next merge.
     mainState = { ...mainState, sha: res.sha, pending: true };
-    await comment(r.issue, `**Merged PR #${pr.number}.** All three reviewers passed this commit, every check was green, it was up to date with ${mainState.branch}, and it changes no path ${owner()} merges. Add \`${HOLD_LABEL}\` to a PR to keep it for yourself.`).catch(() => undefined);
-    note(s, r.issue, `merged PR #${pr.number} (every safeguard held)`);
+    await comment(r.issue, `**Merged ${prRef(pr.number)}.** All three reviewers passed this commit, every check was green, it was up to date with ${mainState.branch}, and it changes no path ${owner()} merges. Add \`${HOLD_LABEL}\` to a PR to keep it for yourself.`).catch(() => undefined);
+    note(s, r.issue, `merged ${prRef(pr.number)} (every safeguard held)`);
   } catch (e) {
-    note(s, r.issue, `couldn't merge PR #${pr.number}: ${(e as Error).message.split('\n')[0]}`);
+    note(s, r.issue, `couldn't merge ${prRef(pr.number)}: ${(e as Error).message.split('\n')[0]}`);
   }
 }
 
@@ -1023,16 +988,16 @@ async function heartbeat(s: State, cfg: ReturnType<typeof loadConfig>, queue: { 
     `**Host:** ${status.host} · **Last check:** ${status.at} · **Agents:** ${status.agents.length}/${status.maxParallel} · **Queued:** ${status.queue.length}${s.holdStarts ? ' · **Starts on hold** (comment `resume` to start queued issues again)' : ''}`,
     '',
     '| Issue | Agent | State | Round | PR |', '|---|---|---|---|---|',
-    ...status.agents.map((a) => `| #${a.issue} ${a.key} | ${a.name} | ${AGENT_STATES[a.state].label} | ${a.round} | ${a.pr ? '#' + a.pr : ''} |`),
+    ...status.agents.map((a) => `| #${a.issue} ${a.key} | ${a.name} | ${AGENT_STATES[a.state].label} | ${a.round} | ${a.pr ? prRef(a.pr) : ''} |`),
   ].join('\n');
   const body = encodeStatus(status, human);
   if (!s.statusIssue) {
     // Each host keeps its own heartbeat issue: the open mc:orchestrator issue whose status names this host.
-    const found = await api<(GhIssue & { body: string | null })[]>(`issues?state=open&labels=${encodeURIComponent(STATUS_LABEL)}&per_page=20`);
-    s.statusIssue = ownStatusIssue(found.filter((i) => !i.pull_request).map((i) => ({ number: i.number, host: decodeStatus(i.body)?.host ?? null })), HOST);
+    const found = await forge.openIssues(STATUS_LABEL);
+    s.statusIssue = ownStatusIssue(found.map((i) => ({ number: i.number, host: decodeStatus(i.body)?.host ?? null })), HOST);
   }
-  if (s.statusIssue) await gh(['api', '-X', 'PATCH', `repos/${REPO}/issues/${s.statusIssue}`, '-f', `body=${body}`]);
-  else s.statusIssue = (JSON.parse(await gh(['api', `repos/${REPO}/issues`, '-f', `title=Mission Control orchestrator (heartbeat) · ${HOST}`, '-f', `body=${body}`, '-f', `labels[]=${STATUS_LABEL}`])) as { number: number }).number;
+  if (s.statusIssue) await forge.setIssueBody(s.statusIssue, body);
+  else s.statusIssue = await forge.createIssue(`Mission Control orchestrator (heartbeat) · ${HOST}`, body, [STATUS_LABEL]);
   s.lastStatus = fingerprint; s.lastStatusAt = Date.now();
 }
 
@@ -1080,7 +1045,7 @@ async function sleepUntilDue(s: State, seconds: number) {
 async function restartWanted(s: State): Promise<string | null> {
   if (s.statusIssue) {
     const key = `restart:${s.statusIssue}`;
-    const cs = await apiAll<RawComment>(`issues/${s.statusIssue}/comments`);
+    const cs = await forge.issueComments(s.statusIssue);
     const seen = s.seen[key];
     s.seen[key] = Math.max(seen ?? 0, ...cs.map((c) => c.id));
     for (const c of seen === undefined ? [] : cs.filter((x) => x.id > seen)) {
@@ -1114,11 +1079,11 @@ async function restartWanted(s: State): Promise<string | null> {
 }
 
 async function main() {
-  await gh(['auth', 'status']).catch(() => { console.error('Sign in to GitHub first: gh auth login'); process.exit(1); });
+  await forge.auth().catch(() => { console.error(`Sign in to ${words().name} first: ${words().cli} auth login`); process.exit(1); });
   await run$('claude', ['--version']).catch(() => { console.error('Claude Code is not on PATH. Install it first.'); process.exit(1); });
   await ensureLabels();
   const cfg = loadConfig();
-  console.log(`Mission Control orchestrator for ${REPO} in ${CHECKOUT} on host ${HOST}: up to ${cfg.maxParallel} agents, effort ${cfg.effort}, model ${cfg.model ?? 'default'}. Checking every ${INTERVAL}s, slowing to ${MAX_INTERVAL}s while nothing changes. State and logs: ${HOME}`);
+  console.log(`Mission Control orchestrator for ${REPO} (${words().name}) in ${CHECKOUT} on host ${HOST}: up to ${cfg.maxParallel} agents, effort ${cfg.effort}, model ${cfg.model ?? 'default'}. Checking every ${INTERVAL}s, slowing to ${MAX_INTERVAL}s while nothing changes. State and logs: ${HOME}`);
   await takeOver();
   startedSha = (await run$('git', ['-C', SELF, 'rev-parse', 'HEAD']).catch(() => ({ stdout: '' }))).stdout.trim();
   if (untrustedCheckout()) console.warn(`\n⚠ ${TRUST_HELP} Until then no agents start.\n`);

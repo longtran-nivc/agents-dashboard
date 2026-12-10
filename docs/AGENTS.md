@@ -63,6 +63,8 @@ The Mission Control server's token also needs **Issues: read and write** (fine-g
 ## 2. Run the orchestrator on your agent host
 
 Requirements: Node 20+, `gh` signed in (`gh auth login`), Claude Code on your `PATH`, and a checkout of the repository.
+On GitLab, sign in with `glab auth login` and pass `--repo gitlab:group/project` (or leave `--repo` out and let the
+checkout's origin remote decide); [GITLAB.md](GITLAB.md) lists what differs.
 
 ```bash
 git clone https://github.com/pestack26-dev/agents-dashboard ~/agents-dashboard && cd ~/agents-dashboard && npm install

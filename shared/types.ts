@@ -122,6 +122,9 @@ export interface RepoSummary {
 export interface RepoPayload {
   config: RepoConfig;
   issues: RawIssue[];
-  source: 'github';
+  /** The code host: github or gitlab. */
+  source: 'github' | 'gitlab';
+  /** The repository's web address, for links to its issues and change requests. */
+  webUrl?: string;
   fetchedAt: string;
 }

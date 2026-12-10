@@ -1,6 +1,6 @@
 # Mission Control
 
-**See your whole GitHub backlog in 3D, then hand issues to Claude Code agents that build them, get reviewed, and come back ready to merge.**
+**See your whole GitHub or GitLab backlog in 3D, then hand issues to Claude Code agents that build them, get reviewed, and come back ready to merge.**
 
 Every issue is a node, coloured by its status. Group the graph by status, module, milestone, assignee or priority and
 the camera swings round while the nodes regroup. Pick backlog items, send them to Claude, and watch little robots work
@@ -73,7 +73,8 @@ Full details: [docs/AGENTS.md](docs/AGENTS.md).
 ## Set it up for your repository
 
 You need **Node.js 20+** and a GitHub repository with issues. Agents additionally need a machine with **git**, the
-**GitHub CLI** and **Claude Code**.
+**GitHub CLI** and **Claude Code**. **GitLab** projects work too, with `glab` in place of `gh`: see
+[docs/GITLAB.md](docs/GITLAB.md).
 
 ### 1. Keys and sign-ins
 
